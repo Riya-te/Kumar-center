@@ -1,4 +1,12 @@
-import { CheckCircle2, ClipboardList, MessageCircle, Send, Trash2 } from 'lucide-react'
+import {
+  CheckCircle2,
+  ClipboardList,
+  MessageCircle,
+  Minus,
+  Plus,
+  Send,
+  Trash2,
+} from 'lucide-react'
 import { useState } from 'react'
 import { api, buildWhatsAppLink } from '../lib/api'
 
@@ -6,6 +14,7 @@ export default function BulkEnquirySection({
   settings,
   categories,
   basketItems,
+  onUpdateQty,
   onRemoveBasketItem,
   onClearBasket,
 }) {
@@ -22,7 +31,9 @@ export default function BulkEnquirySection({
   const [submitting, setSubmitting] = useState(false)
   const [feedback, setFeedback] = useState(null)
 
-  const basketSummary = basketItems.map((i) => i.name).join(', ')
+  const basketSummary = basketItems
+    .map((i) => `${i.name} (x${i.qty || 1})`)
+    .join(', ')
   const productOrCategoryValue =
     manualCategory || !basketSummary ? form.productOrCategory : basketSummary
 
@@ -136,9 +147,38 @@ export default function BulkEnquirySection({
                     key={item.id}
                     className="flex items-center justify-between gap-2 rounded-xl border border-white/12 bg-[#0B214B]/60 px-3 py-2 text-xs"
                   >
-                    <span className="truncate font-semibold text-white">
+                    <span className="min-w-0 flex-1 truncate font-semibold text-white">
                       {item.name}
                     </span>
+                    <div className="flex shrink-0 items-center gap-1 rounded-lg border border-white/15 bg-white/10 p-0.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateQty?.(item.id, Math.max(1, (item.qty || 1) - 1))
+                        }
+                        aria-label={`Decrease quantity for ${item.name}`}
+                        className="inline-flex h-6 w-6 items-center justify-center rounded text-white hover:bg-white/15"
+                      >
+                        <Minus className="h-3 w-3" />
+                      </button>
+                      <input
+                        type="number"
+                        min="1"
+                        max="9999"
+                        value={item.qty || 1}
+                        onChange={(e) => onUpdateQty?.(item.id, e.target.value)}
+                        aria-label={`Quantity for ${item.name}`}
+                        className="h-6 w-10 rounded bg-transparent text-center text-xs font-bold text-[#FFC400] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => onUpdateQty?.(item.id, (item.qty || 1) + 1)}
+                        aria-label={`Increase quantity for ${item.name}`}
+                        className="inline-flex h-6 w-6 items-center justify-center rounded text-white hover:bg-white/15"
+                      >
+                        <Plus className="h-3 w-3" />
+                      </button>
+                    </div>
                     <button
                       type="button"
                       onClick={() => onRemoveBasketItem?.(item.id)}

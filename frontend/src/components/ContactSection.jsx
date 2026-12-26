@@ -153,11 +153,18 @@ export default function ContactSection({ settings, lang }) {
                     <p className="text-[11px] font-bold uppercase tracking-wider text-[#102F68]/65">
                       Email Address
                     </p>
-                    <p className="truncate text-sm font-medium text-[#172033]/80">
-                      {settings.email
-                        ? settings.email
-                        : 'Editable placeholder — to be confirmed by owner'}
-                    </p>
+                    {settings.email ? (
+                      <a
+                        href={`mailto:${settings.email}`}
+                        className="block truncate text-sm font-bold text-[#102F68] hover:underline"
+                      >
+                        {settings.email}
+                      </a>
+                    ) : (
+                      <p className="truncate text-sm font-medium text-[#172033]/80">
+                        Editable placeholder — to be confirmed by owner
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>

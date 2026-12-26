@@ -5,6 +5,8 @@ import {
   Lock,
   Paintbrush,
   ShowerHead,
+  Sprout,
+  Wheat,
   Wrench,
 } from 'lucide-react'
 
@@ -44,6 +46,18 @@ const VISUAL_META = {
     label: 'Welding Supplies',
     hindi: 'वेल्डिंग सामग्री',
     bg: 'from-[#0B214B] via-[#172033] to-[#102F68]',
+  },
+  'illus-seeds': {
+    Icon: Sprout,
+    label: 'Seeds & Agri Products',
+    hindi: 'बीज और कृषि उत्पाद',
+    bg: 'from-[#102F68] via-[#15406B] to-[#0B214B]',
+  },
+  'illus-pesticides': {
+    Icon: Wheat,
+    label: 'Crop Care & Pesticides',
+    hindi: 'कीटनाशक और कृषि सामग्री',
+    bg: 'from-[#172033] via-[#102F68] to-[#0E3978]',
   },
 }
 

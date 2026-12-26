@@ -15,12 +15,12 @@ export default function BrandsSection({ brands, lang, onSelectBrand }) {
               <span>{lang === 'hi' ? 'प्रमुख ब्रांड्स' : 'Provisional Brand Directory'}</span>
             </p>
             <h2 className="font-display mt-3 text-3xl font-extrabold tracking-[-0.025em] text-[#102F68] sm:text-4xl">
-              {lang === 'hi' ? 'कुमार सेंटर में उपलब्ध ब्रांड्स' : 'Brands at Kumar Center'}
+              {lang === 'hi' ? 'कुमार सेंटर में ब्रांड्स' : 'Brands at Kumar Center'}
             </h2>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#172033]/75 sm:text-base">
-              Brand names identified from packaging visible in our shop
-              photographs. Tap any brand to filter related items in the
-              catalogue.
+              {lang === 'hi'
+                ? 'किसी भी ब्रांड के उत्पाद देखने के लिए उस पर टैप करें। वर्तमान उपलब्धता के लिए दुकान पर संपर्क करें।'
+                : 'Explore brands in our store directory. Tap any brand to filter related items in the catalogue.'}
             </p>
           </div>
         </div>
@@ -73,10 +73,10 @@ export default function BrandsSection({ brands, lang, onSelectBrand }) {
         <div className="mt-6 flex items-start gap-2.5 rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] px-4 py-3 text-xs leading-relaxed text-[#172033]/80">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#102F68]" />
           <p>
-            This brand list is provisional and editable from the owner admin
-            dashboard. Listing a brand does not imply authorised dealership or
-            exclusive partnership. Please contact Kumar Center to confirm
-            current stock, models, and availability.
+            This brand directory is editable from the owner admin dashboard.
+            Listing a brand does not imply official partnership, authorised
+            dealership, or guaranteed stock for every model. Please contact
+            Kumar Center to confirm current availability.
           </p>
         </div>
       </div>

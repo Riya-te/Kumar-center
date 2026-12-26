@@ -390,6 +390,15 @@ export default function AdminPage() {
 
 function OverviewTab({ data, setTab }) {
   const s = data.stats
+  const analytics = data.analytics || {
+    byType: { general: 0, product: 0, bulk: 0 },
+    last7Days: [],
+  }
+  const maxDay = Math.max(
+    1,
+    ...(analytics.last7Days || []).map((d) => d.count),
+  )
+
   const cards = [
     { label: 'Total Products', value: s.totalProducts, tab: 'products' },
     { label: 'Total Categories', value: s.totalCategories, tab: 'categories' },
@@ -421,6 +430,71 @@ function OverviewTab({ data, setTab }) {
             </p>
           </button>
         ))}
+      </div>
+
+      {/* Real Calculated Enquiry Analytics */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="rounded-2xl border border-[#DCE4F0] bg-white p-5 shadow-sm lg:col-span-7">
+          <h2 className="font-display text-base font-extrabold text-[#102F68]">
+            Enquiry Trend (Last 7 Days)
+          </h2>
+          <p className="mt-0.5 text-xs text-[#172033]/65">
+            Calculated live from stored customer &amp; bulk enquiries.
+          </p>
+          <div className="mt-5 flex h-36 items-end justify-between gap-2">
+            {(analytics.last7Days || []).map((day) => {
+              const pct = Math.max(8, Math.round((day.count / maxDay) * 100))
+              return (
+                <div key={day.date} className="flex flex-1 flex-col items-center gap-1.5">
+                  <span className="text-[10px] font-bold text-[#102F68]">
+                    {day.count}
+                  </span>
+                  <div className="flex h-24 w-full items-end rounded-lg bg-[#F4F6FA] p-1">
+                    <div
+                      style={{ height: `${day.count > 0 ? pct : 6}%` }}
+                      className={`w-full rounded-md transition-all ${
+                        day.count > 0 ? 'bg-[#102F68]' : 'bg-[#DCE4F0]'
+                      }`}
+                    />
+                  </div>
+                  <span className="text-[10px] font-semibold text-[#172033]/65">
+                    {day.label}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-[#DCE4F0] bg-white p-5 shadow-sm lg:col-span-5">
+          <h2 className="font-display text-base font-extrabold text-[#102F68]">
+            Enquiries by Type
+          </h2>
+          <div className="mt-4 space-y-3">
+            {[
+              { label: 'General Enquiries', value: analytics.byType?.general || 0, color: 'bg-[#102F68]' },
+              { label: 'Product Enquiries', value: analytics.byType?.product || 0, color: 'bg-[#1A428A]' },
+              { label: 'Bulk Quotations', value: analytics.byType?.bulk || 0, color: 'bg-[#FFC400]' },
+            ].map((row) => {
+              const total = Math.max(1, s.totalEnquiries || 0)
+              const width = s.totalEnquiries > 0 ? Math.round((row.value / total) * 100) : 0
+              return (
+                <div key={row.label}>
+                  <div className="mb-1 flex items-center justify-between text-xs font-semibold">
+                    <span className="text-[#172033]">{row.label}</span>
+                    <span className="font-bold text-[#102F68]">{row.value}</span>
+                  </div>
+                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F4F6FA]">
+                    <div
+                      style={{ width: `${width}%` }}
+                      className={`h-full rounded-full ${row.color}`}
+                    />
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

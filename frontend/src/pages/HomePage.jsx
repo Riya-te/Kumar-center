@@ -18,6 +18,25 @@ import StoreInfoStrip from '../components/StoreInfoStrip'
 import { FALLBACK_SITE_DATA } from '../data/fallbackData'
 import { api } from '../lib/api'
 
+function loadBasketEntries() {
+  try {
+    const raw = localStorage.getItem('kc_basket')
+    const parsed = raw ? JSON.parse(raw) : []
+    if (!Array.isArray(parsed)) return []
+    return parsed
+      .map((item) => {
+        if (typeof item === 'string') return { id: item, qty: 1 }
+        if (item && typeof item.id === 'string') {
+          return { id: item.id, qty: Math.max(1, Number(item.qty) || 1) }
+        }
+        return null
+      })
+      .filter(Boolean)
+  } catch {
+    return []
+  }
+}
+
 function loadLocalArray(key) {
   try {
     const raw = localStorage.getItem(key)
@@ -43,7 +62,7 @@ export default function HomePage() {
   const [recentlyViewed, setRecentlyViewed] = useState(() =>
     loadLocalArray('kc_recent'),
   )
-  const [basketIds, setBasketIds] = useState(() => loadLocalArray('kc_basket'))
+  const [basket, setBasket] = useState(() => loadBasketEntries())
   const [compareIds, setCompareIds] = useState([])
 
   // Modals
@@ -91,11 +110,11 @@ export default function HomePage() {
 
   useEffect(() => {
     try {
-      localStorage.setItem('kc_basket', JSON.stringify(basketIds))
+      localStorage.setItem('kc_basket', JSON.stringify(basket))
     } catch {
       // Ignore
     }
-  }, [basketIds])
+  }, [basket])
 
   const categoryMap = useMemo(() => {
     const map = {}
@@ -105,12 +124,17 @@ export default function HomePage() {
     return map
   }, [siteData.categories])
 
+  const basketIds = useMemo(() => basket.map((b) => b.id), [basket])
+
   const basketItems = useMemo(
     () =>
-      basketIds
-        .map((id) => siteData.products.find((p) => p.id === id))
+      basket
+        .map((entry) => {
+          const prod = siteData.products.find((p) => p.id === entry.id)
+          return prod ? { ...prod, qty: entry.qty } : null
+        })
         .filter(Boolean),
-    [basketIds, siteData.products],
+    [basket, siteData.products],
   )
 
   const compareItems = useMemo(
@@ -137,10 +161,17 @@ export default function HomePage() {
   }
 
   const handleToggleBasket = (product) => {
-    setBasketIds((prev) =>
-      prev.includes(product.id)
-        ? prev.filter((id) => id !== product.id)
-        : [...prev, product.id],
+    setBasket((prev) =>
+      prev.some((b) => b.id === product.id)
+        ? prev.filter((b) => b.id !== product.id)
+        : [...prev, { id: product.id, qty: 1 }],
+    )
+  }
+
+  const handleUpdateBasketQty = (productId, qty) => {
+    const safeQty = Math.max(1, Math.min(9999, Number(qty) || 1))
+    setBasket((prev) =>
+      prev.map((b) => (b.id === productId ? { ...b, qty: safeQty } : b)),
     )
   }
 
@@ -186,7 +217,7 @@ export default function HomePage() {
       <Navbar
         settings={siteData.settings}
         lang={lang}
-        onToggleLang={() => setLang((l) => (l === 'en' ? 'hi' : 'en'))}
+        onSetLang={setLang}
         basketCount={basketItems.length}
         onOpenBasket={scrollToBulk}
       />
@@ -242,10 +273,11 @@ export default function HomePage() {
           settings={siteData.settings}
           categories={siteData.categories}
           basketItems={basketItems}
+          onUpdateQty={handleUpdateBasketQty}
           onRemoveBasketItem={(id) =>
-            setBasketIds((prev) => prev.filter((item) => item !== id))
+            setBasket((prev) => prev.filter((item) => item.id !== id))
           }
-          onClearBasket={() => setBasketIds([])}
+          onClearBasket={() => setBasket([])}
         />
 
         <FaqSection settings={siteData.settings} />

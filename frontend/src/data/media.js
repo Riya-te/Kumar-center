@@ -49,6 +49,8 @@ export const MEDIA_OPTIONS = [
   { key: 'illus-taps', label: 'Illustrative: Taps & Valves' },
   { key: 'illus-brushes', label: 'Illustrative: Brushes & Rollers' },
   { key: 'illus-welding', label: 'Illustrative: Welding Gear' },
+  { key: 'illus-seeds', label: 'Illustrative: Seeds & Agri' },
+  { key: 'illus-pesticides', label: 'Illustrative: Pesticides & Crop Care' },
 ]
 
 export function isIllustrativeKey(imageKey, imageUrl) {

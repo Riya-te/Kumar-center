@@ -156,8 +156,8 @@ export default function Hero({
           >
             <span className="inline-flex items-center gap-2 rounded-full border border-[#FFC400]/45 bg-[#FFC400]/15 px-3.5 py-1.5 backdrop-blur-sm">
               <span className="h-2 w-2 rounded-full bg-[#FFC400]" />
-              <span className="text-xs font-bold uppercase tracking-[0.12em] text-[#FFC400]">
-                {settings.tagline}
+              <span className={`text-xs font-bold uppercase tracking-[0.12em] text-[#FFC400] ${lang === 'hi' ? 'font-hindi tracking-normal' : ''}`}>
+                {lang === 'hi' ? '2000 से गेतलसूद की सेवा में' : settings.tagline}
               </span>
             </span>
 
@@ -170,19 +170,29 @@ export default function Hero({
               title={`Local time in Asia/Kolkata: ${status.displayTime}`}
             >
               <Clock className="h-3.5 w-3.5" />
-              <span>{status.label}</span>
+              <span className={lang === 'hi' ? 'font-hindi' : ''}>
+                {lang === 'hi'
+                  ? status.isOpen
+                    ? 'अभी खुला है'
+                    : 'अभी बंद है'
+                  : status.label}
+              </span>
               <span className="hidden opacity-75 sm:inline">· {status.detail}</span>
             </span>
           </motion.div>
 
-          {/* Hindi Brand Eyebrow */}
+          {/* Subtle Secondary Tagline */}
           <motion.p
             initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.08 }}
             className="font-hindi mt-4 flex flex-wrap items-center gap-2 text-sm font-semibold text-[#FFC400]/95 sm:text-base"
           >
-            <span>{settings.hindiBanner}</span>
+            <span>
+              {lang === 'hi'
+                ? settings.hindiBanner || 'वर्षों का विश्वास, आपकी सेवा में।'
+                : `${settings.hindiName} · ${settings.hindiBanner || 'वर्षों का विश्वास, आपकी सेवा में।'}`}
+            </span>
           </motion.p>
 
           {/* Display Headline */}
@@ -190,8 +200,8 @@ export default function Hero({
             initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.14 }}
-            className={`font-display mt-3 text-[2.2rem] font-extrabold leading-[1.08] tracking-[-0.03em] text-white sm:text-5xl lg:text-[3.4rem] ${
-              lang === 'hi' ? 'font-hindi' : ''
+            className={`font-display mt-3 text-[2.2rem] font-extrabold leading-[1.1] tracking-[-0.03em] text-white sm:text-5xl lg:text-[3.4rem] ${
+              lang === 'hi' ? 'font-hindi tracking-normal' : ''
             }`}
           >
             {lang === 'hi' ? (
@@ -209,9 +219,13 @@ export default function Hero({
             initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, delay: 0.22 }}
-            className="mt-4 max-w-xl text-base leading-relaxed text-[#DCE4F0] sm:text-lg"
+            className={`mt-4 max-w-xl text-base leading-relaxed text-[#DCE4F0] sm:text-lg ${
+              lang === 'hi' ? 'font-hindi' : ''
+            }`}
           >
-            {settings.heroSubtext}
+            {lang === 'hi'
+              ? 'हार्डवेयर, इलेक्ट्रिकल, प्लंबिंग, पेंट, कृषि सामग्री और रोज़मर्रा के सामान का आपका भरोसेमंद स्थानीय स्टोर।'
+              : settings.heroSubtext}
           </motion.p>
 
           {/* Integrated Product Search with Autocomplete */}
@@ -229,7 +243,11 @@ export default function Hero({
                 onChange={(e) => setQuery(e.target.value)}
                 onFocus={() => setFocused(true)}
                 onBlur={() => setTimeout(() => setFocused(false), 180)}
-                placeholder="Search fans, paints, switches, pipes, bolts..."
+                placeholder={
+                  lang === 'hi'
+                    ? 'पंखे, पेंट, स्विच, पाइप, बीज खोजें...'
+                    : 'Search fans, paints, switches, pipes, seeds...'
+                }
                 aria-label="Search products and categories"
                 className="h-13 w-full rounded-xl border border-white/30 bg-white pl-11 pr-24 text-sm font-medium text-[#172033] shadow-xl placeholder:text-[#172033]/50 focus:border-[#FFC400] focus:outline-none"
               />
@@ -237,7 +255,7 @@ export default function Hero({
                 type="submit"
                 className="absolute right-1.5 inline-flex h-10 items-center justify-center rounded-lg bg-[#102F68] px-4 text-xs font-bold text-[#FFC400] transition hover:bg-[#1A428A]"
               >
-                Search
+                {lang === 'hi' ? 'खोजें' : 'Search'}
               </button>
             </form>
 

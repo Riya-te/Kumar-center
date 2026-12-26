@@ -16,7 +16,7 @@ const NAV_ITEMS = [
   { id: 'home', label: 'Home', hi: 'होम', href: '#home' },
   { id: 'products', label: 'Products', hi: 'उत्पाद', href: '#products' },
   { id: 'brands', label: 'Brands', hi: 'ब्रांड्स', href: '#brands' },
-  { id: 'founder', label: 'Founder', hi: 'संस्थापक', href: '#founder' },
+  { id: 'founder', label: 'Founder', hi: 'परिचय', href: '#founder' },
   { id: 'gallery', label: 'Gallery', hi: 'गैलरी', href: '#gallery' },
   { id: 'contact', label: 'Contact', hi: 'संपर्क', href: '#contact' },
 ]
@@ -24,7 +24,7 @@ const NAV_ITEMS = [
 export default function Navbar({
   settings,
   lang,
-  onToggleLang,
+  onSetLang,
   basketCount,
   onOpenBasket,
 }) {
@@ -173,15 +173,37 @@ export default function Navbar({
 
           {/* Desktop Right Actions */}
           <div className="hidden items-center gap-2 lg:flex">
-            <button
-              type="button"
-              onClick={onToggleLang}
-              title="Switch display labels between English and Hindi"
-              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.08] px-3 text-xs font-bold text-white transition hover:border-[#FFC400]/60 hover:bg-white/[0.15]"
+            {/* Crystal-Clear Segmented Language Switcher (active language highlighted in Gold) */}
+            <div
+              role="group"
+              aria-label="Language switcher"
+              className="inline-flex h-10 items-center rounded-full border border-white/20 bg-white/[0.08] p-1"
             >
-              <Globe className="h-3.5 w-3.5 text-[#FFC400]" />
-              <span>{lang === 'en' ? 'हिंदी' : 'EN'}</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => onSetLang?.('en')}
+                aria-pressed={lang === 'en'}
+                className={`h-8 rounded-full px-2.5 text-xs font-extrabold transition ${
+                  lang === 'en'
+                    ? 'bg-[#FFC400] text-[#102F68] shadow-sm'
+                    : 'text-[#DCE4F0] hover:text-white'
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => onSetLang?.('hi')}
+                aria-pressed={lang === 'hi'}
+                className={`font-hindi h-8 rounded-full px-2.5 text-xs font-bold transition ${
+                  lang === 'hi'
+                    ? 'bg-[#FFC400] text-[#102F68] shadow-sm'
+                    : 'text-[#DCE4F0] hover:text-white'
+                }`}
+              >
+                हिंदी
+              </button>
+            </div>
 
             <button
               type="button"
@@ -190,7 +212,9 @@ export default function Navbar({
               className="relative inline-flex h-10 items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.08] px-3.5 text-xs font-bold text-white transition hover:border-[#FFC400]/60 hover:bg-white/[0.15]"
             >
               <ClipboardList className="h-4 w-4 text-[#FFC400]" />
-              <span className="hidden sm:inline">Enquiry List</span>
+              <span className="hidden sm:inline">
+                {lang === 'hi' ? 'सूची' : 'Enquiry List'}
+              </span>
               {basketCount > 0 && (
                 <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#FFC400] px-1 text-[11px] font-extrabold text-[#102F68]">
                   {basketCount}
@@ -286,17 +310,40 @@ export default function Navbar({
               </div>
 
               <div className="flex items-center justify-between border-b border-white/10 px-5 py-3">
-                <span className="text-xs font-medium text-[#DCE4F0]">
-                  Display Language
+                <span className="flex items-center gap-1.5 text-xs font-medium text-[#DCE4F0]">
+                  <Globe className="h-3.5 w-3.5 text-[#FFC400]" />
+                  <span>{lang === 'hi' ? 'भाषा चुनें' : 'Language'}</span>
                 </span>
-                <button
-                  type="button"
-                  onClick={onToggleLang}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#FFC400]/50 bg-[#FFC400]/15 px-3 py-1 text-xs font-bold text-[#FFC400]"
+                <div
+                  role="group"
+                  aria-label="Mobile language switcher"
+                  className="inline-flex items-center rounded-full border border-white/20 bg-white/10 p-0.5"
                 >
-                  <Globe className="h-3.5 w-3.5" />
-                  {lang === 'en' ? 'English → हिंदी' : 'हिंदी → English'}
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => onSetLang?.('en')}
+                    aria-pressed={lang === 'en'}
+                    className={`rounded-full px-3 py-1 text-xs font-extrabold transition ${
+                      lang === 'en'
+                        ? 'bg-[#FFC400] text-[#102F68]'
+                        : 'text-[#DCE4F0]'
+                    }`}
+                  >
+                    English
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onSetLang?.('hi')}
+                    aria-pressed={lang === 'hi'}
+                    className={`font-hindi rounded-full px-3 py-1 text-xs font-bold transition ${
+                      lang === 'hi'
+                        ? 'bg-[#FFC400] text-[#102F68]'
+                        : 'text-[#DCE4F0]'
+                    }`}
+                  >
+                    हिंदी
+                  </button>
+                </div>
               </div>
 
               <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-4 py-5">

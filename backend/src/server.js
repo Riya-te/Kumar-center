@@ -14,6 +14,7 @@ const {
   getStorageMode,
   appendActivity,
 } = require('./store/db')
+const { sendEnquiryNotification } = require('./services/mailer')
 const {
   securityHeaders,
   createRateLimiter,
@@ -243,18 +244,25 @@ app.post('/api/enquiries', enquiryLimiter, async (req, res) => {
   await saveStore(store)
 
   // Note: Email forwarding activates automatically once SMTP/email provider creds are added in .env.
-  const businessEmail = (store.settings?.email || process.env.BUSINESS_EMAIL || '').trim()
+  const businessEmail = (
+    store.settings?.email ||
+    process.env.BUSINESS_EMAIL ||
+    'kumarcenter0103@gmail.com'
+  ).trim()
+
+  const emailResult = await sendEnquiryNotification(entry, businessEmail)
 
   res.status(201).json({
     ok: true,
+    emailSent: emailResult.sent,
     enquiry: {
       id: entry.id,
       status: entry.status,
       createdAt: entry.createdAt,
     },
-    message: businessEmail
-      ? `Thank you! Your enquiry has been saved for Kumar Center (${businessEmail}).`
-      : 'Thank you! Your enquiry has been saved for Kumar Center. You can also message us directly on WhatsApp for the fastest response.',
+    message: emailResult.sent
+      ? `Thank you! Your enquiry has been saved and emailed to ${businessEmail}.`
+      : `Thank you! Your enquiry has been saved for Kumar Center (${businessEmail}). For fastest reply, you can also tap WhatsApp.`,
   })
 })
 
@@ -310,6 +318,22 @@ app.get('/api/admin/overview', (_req, res) => {
   const contactedEnquiries = enquiries.filter((e) => e.status === 'contacted').length
   const resolvedEnquiries = enquiries.filter((e) => e.status === 'resolved').length
 
+  // Real calculated enquiry analytics
+  const byType = {
+    general: enquiries.filter((e) => e.enquiryType === 'general').length,
+    product: enquiries.filter((e) => e.enquiryType === 'product').length,
+    bulk: enquiries.filter((e) => e.enquiryType === 'bulk').length,
+  }
+  const now = new Date()
+  const last7Days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(now)
+    d.setDate(now.getDate() - (6 - i))
+    const key = d.toISOString().slice(0, 10)
+    const label = d.toLocaleDateString('en-IN', { weekday: 'short' })
+    const count = enquiries.filter((e) => (e.createdAt || '').slice(0, 10) === key).length
+    return { date: key, label, count }
+  })
+
   res.json({
     storageMode: getStorageMode(),
     stats: {
@@ -322,6 +346,15 @@ app.get('/api/admin/overview', (_req, res) => {
       pendingEnquiries,
       contactedEnquiries,
       resolvedEnquiries,
+    },
+    analytics: {
+      byType,
+      byStatus: {
+        pending: pendingEnquiries,
+        contacted: contactedEnquiries,
+        resolved: resolvedEnquiries,
+      },
+      last7Days,
     },
     recentEnquiries: enquiries.slice(0, 6),
     activityLog: (store.activityLog || []).slice(0, 20),
