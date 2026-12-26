@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import BrandLoader from '../components/BrandLoader'
 import BrandsSection from '../components/BrandsSection'
 import BulkEnquirySection from '../components/BulkEnquirySection'
+import CinematicShowcase from '../components/CinematicShowcase'
 import ContactSection from '../components/ContactSection'
 import ExploreSection from '../components/ExploreSection'
 import FaqSection from '../components/FaqSection'
@@ -268,6 +269,11 @@ export default function HomePage() {
           lang={lang}
           t={t}
           onSelectCategory={jumpToCategory}
+        />
+
+        <CinematicShowcase
+          settings={siteData.settings}
+          lang={lang}
         />
 
         <StoreInfoStrip settings={siteData.settings} lang={lang} t={t} />
