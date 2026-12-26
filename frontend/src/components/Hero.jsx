@@ -19,6 +19,7 @@ import {
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { MEDIA_MAP } from '../data/media'
 import { getShopOpenStatus } from '../lib/hours'
+import HeroFloatingObjects from './HeroFloatingObjects'
 
 const Hero3DAccent = lazy(() => import('./Hero3DAccent'))
 
@@ -139,6 +140,9 @@ export default function Hero({
         aria-hidden="true"
         className="pointer-events-none absolute -left-24 top-28 h-72 w-72 rounded-full bg-[#FFC400]/12 blur-3xl"
       />
+
+      {/* Subtle floating 3D hardware-inspired accents around left hero space */}
+      <HeroFloatingObjects />
 
       {/* Lightweight Desktop 3D Hardware Accent */}
       <Suspense fallback={null}>

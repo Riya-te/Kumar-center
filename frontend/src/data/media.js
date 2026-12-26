@@ -13,11 +13,47 @@ import puttyCementImg from '../assets/optimized/putty-cement.jpg'
 import plumbingPipesImg from '../assets/optimized/plumbing-pipes.jpg'
 import ownerBirendraImg from '../assets/optimized/owner-birendra.jpg'
 
-// Separate unbranded studio sample visuals for categories without shop photos yet
+// Separate unbranded studio sample visuals (kept strictly apart from real shop photos)
 import genBrushesImg from '../assets/generated/gen-brushes.jpg'
 import genSeedsImg from '../assets/generated/gen-seeds.jpg'
 import genWeldingImg from '../assets/generated/gen-welding.jpg'
 import genPesticidesImg from '../assets/generated/gen-pesticides.jpg'
+import genLocksImg from '../assets/generated/gen-locks.jpg'
+import genLightingImg from '../assets/generated/gen-lighting.jpg'
+import genBathroomImg from '../assets/generated/gen-bathroom.jpg'
+import genTapsImg from '../assets/generated/gen-taps.jpg'
+
+// Verified local brand logos sourced from Wikimedia Commons / Wikipedia
+import brandAsianPaints from '../assets/images/brands/asian-paints.svg'
+import brandBosch from '../assets/images/brands/bosch.svg'
+import brandHavells from '../assets/images/brands/havells.svg'
+import brandGodrej from '../assets/images/brands/godrej.svg'
+import brandOrient from '../assets/images/brands/orient.svg'
+import brandGoldmedal from '../assets/images/brands/goldmedal.svg'
+import brandDuracell from '../assets/images/brands/duracell.svg'
+import brandBajaj from '../assets/images/brands/bajaj.svg'
+import brandAnchor from '../assets/images/brands/anchor.svg'
+import brandSurya from '../assets/images/brands/surya.svg'
+
+export const BRAND_LOGO_MAP = {
+  'asian paints': brandAsianPaints,
+  bosch: brandBosch,
+  havells: brandHavells,
+  godrej: brandGodrej,
+  orient: brandOrient,
+  goldmedal: brandGoldmedal,
+  duracell: brandDuracell,
+  bajaj: brandBajaj,
+  anchor: brandAnchor,
+  surya: brandSurya,
+}
+
+export function resolveBrandLogo(brand) {
+  if (!brand) return null
+  if (brand.logoUrl && brand.logoUrl.trim()) return brand.logoUrl.trim()
+  const key = String(brand.name || '').trim().toLowerCase()
+  return BRAND_LOGO_MAP[key] || null
+}
 
 export const MEDIA_MAP = {
   // Real uploaded Kumar Center assets
@@ -36,11 +72,15 @@ export const MEDIA_MAP = {
   plumbingPipes: plumbingPipesImg,
   ownerBirendra: ownerBirendraImg,
 
-  // Generic unbranded sample visuals (kept separate from real shop photos)
+  // Complete set of 8 unbranded studio sample visuals
   'illus-brushes': genBrushesImg,
   'illus-seeds': genSeedsImg,
   'illus-welding': genWeldingImg,
   'illus-pesticides': genPesticidesImg,
+  'illus-locks': genLocksImg,
+  'illus-lighting': genLightingImg,
+  'illus-bathroom': genBathroomImg,
+  'illus-taps': genTapsImg,
 }
 
 export const MEDIA_OPTIONS = [
@@ -56,14 +96,14 @@ export const MEDIA_OPTIONS = [
   { key: 'fastenersTrays', label: 'Fasteners & Screw Trays (Real)' },
   { key: 'boltsRack', label: 'Heavy Hex Bolts Rack (Real)' },
   { key: 'handTools', label: 'Shovels & Hand Tools (Real)' },
-  { key: 'illus-brushes', label: 'Sample Visual: Brushes & Rollers' },
-  { key: 'illus-welding', label: 'Sample Visual: Welding Gear' },
-  { key: 'illus-seeds', label: 'Sample Visual: Seeds & Agri' },
-  { key: 'illus-pesticides', label: 'Sample Visual: Crop Care & Sprayer' },
-  { key: 'illus-lighting', label: 'Sample Visual: Lighting & LED' },
-  { key: 'illus-locks', label: 'Sample Visual: Door Locks' },
-  { key: 'illus-bathroom', label: 'Sample Visual: Bathroom Accessories' },
-  { key: 'illus-taps', label: 'Sample Visual: Taps & Valves' },
+  { key: 'illus-brushes', label: 'Sample Photo: Brushes & Rollers' },
+  { key: 'illus-welding', label: 'Sample Photo: Welding Gear' },
+  { key: 'illus-seeds', label: 'Sample Photo: Seeds & Agri' },
+  { key: 'illus-pesticides', label: 'Sample Photo: Crop Care & Sprayer' },
+  { key: 'illus-lighting', label: 'Sample Photo: Lighting & LED' },
+  { key: 'illus-locks', label: 'Sample Photo: Door Locks & Handles' },
+  { key: 'illus-bathroom', label: 'Sample Photo: Bathroom Accessories' },
+  { key: 'illus-taps', label: 'Sample Photo: Taps & Valves' },
 ]
 
 export function isIllustrativeKey(imageKey, imageUrl) {

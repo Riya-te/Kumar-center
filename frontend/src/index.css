@@ -75,15 +75,15 @@ section[id] {
   background-size: 48px 48px;
 }
 
-/* Restrained subtle Indian geometric diamond-lattice texture */
+/* Refined subtle technical blueprint surface (no busy checkerboard!) */
 .indian-lattice {
+  background-color: #F4F6FA;
   background-image:
-    linear-gradient(45deg, rgba(16, 47, 104, 0.028) 25%, transparent 25%),
-    linear-gradient(-45deg, rgba(16, 47, 104, 0.028) 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, rgba(255, 196, 0, 0.045) 75%),
-    linear-gradient(-45deg, transparent 75%, rgba(255, 196, 0, 0.045) 75%);
-  background-size: 44px 44px;
-  background-position: 0 0, 0 22px, 22px -22px, -22px 0;
+    radial-gradient(ellipse 65% 50% at 88% 12%, rgba(16, 47, 104, 0.065), transparent 65%),
+    radial-gradient(ellipse 55% 45% at 10% 85%, rgba(255, 196, 0, 0.075), transparent 60%),
+    linear-gradient(to right, rgba(16, 47, 104, 0.032) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(16, 47, 104, 0.032) 1px, transparent 1px);
+  background-size: auto, auto, 64px 64px, 64px 64px;
 }
 
 /* Subtle glass surface for sticky header and badges */

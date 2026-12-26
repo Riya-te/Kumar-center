@@ -1,16 +1,69 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Award, ChevronLeft, ChevronRight, Grid, Info, Search, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { resolveBrandLogo } from '../data/media'
 import OrnamentalDivider from './OrnamentalDivider'
 
-// Tasteful varied retail accent palettes for text-based brand identities
-const BRAND_PALETTES = [
-  { bg: 'from-[#102F68] to-[#1A428A]', text: 'text-white', dot: '#FFC400' },
-  { bg: 'from-[#FFFFFF] to-[#F4F6FA]', text: 'text-[#102F68]', dot: '#EAB308', border: true },
-  { bg: 'from-[#172033] to-[#102F68]', text: 'text-[#FFC400]', dot: '#FFFFFF' },
-  { bg: 'from-[#FFF8DC] to-[#FFFDF5]', text: 'text-[#102F68]', dot: '#102F68', border: true },
-  { bg: 'from-[#1A428A] to-[#0B214B]', text: 'text-white', dot: '#FFC400' },
+// Crisp accent stripe colours for typographic fallback brands
+const ACCENT_STRIPES = [
+  'bg-[#102F68] text-white',
+  'bg-[#1A428A] text-white',
+  'bg-[#172033] text-[#FFC400]',
+  'bg-[#0E3978] text-white',
+  'bg-[#B45309] text-white',
 ]
+
+function BrandCard({ brand, idx, onClick }) {
+  const logoSrc = resolveBrandLogo(brand)
+  const stripe = ACCENT_STRIPES[idx % ACCENT_STRIPES.length]
+  const [imgFailed, setImgFailed] = useState(false)
+
+  return (
+    <motion.button
+      type="button"
+      whileHover={{ y: -5, rotateX: 3, rotateY: -2, scale: 1.02 }}
+      whileTap={{ scale: 0.98 }}
+      style={{ transformPerspective: 700 }}
+      onClick={() => onClick?.(brand.name)}
+      className="group relative flex h-34 w-[200px] shrink-0 snap-start flex-col items-center justify-between overflow-hidden rounded-2xl border border-[#DCE4F0] bg-white p-4 text-center shadow-[0_8px_24px_-14px_rgba(16,47,104,0.18)] transition-all duration-300 hover:border-[#FFC400] hover:shadow-[0_18px_36px_-14px_rgba(16,47,104,0.3)] sm:w-[218px]"
+    >
+      {/* Top subtle gold hover line */}
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#102F68] via-[#FFC400] to-[#102F68] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+      />
+
+      {/* Logo Slot (consistent dimensions, original proportions preserved) */}
+      <div className="flex h-14 w-full items-center justify-center px-2">
+        {logoSrc && !imgFailed ? (
+          <img
+            src={logoSrc}
+            alt={`${brand.name} logo`}
+            loading="lazy"
+            onError={() => setImgFailed(true)}
+            className="max-h-12 max-w-[148px] object-contain transition-transform duration-300 group-hover:scale-105"
+          />
+        ) : (
+          <span
+            className={`inline-flex h-11 min-w-[116px] items-center justify-center rounded-xl px-3.5 font-display text-sm font-extrabold tracking-tight shadow-sm ${stripe}`}
+          >
+            {brand.name}
+          </span>
+        )}
+      </div>
+
+      {/* Brand Name & Primary Category */}
+      <div className="w-full border-t border-[#F4F6FA] pt-2">
+        <p className="font-display truncate text-xs font-extrabold text-[#102F68]">
+          {brand.name}
+        </p>
+        <p className="mt-0.5 truncate text-[10px] font-medium text-[#172033]/60">
+          {brand.categories?.[0] || 'Hardware & Utility'}
+        </p>
+      </div>
+    </motion.button>
+  )
+}
 
 export default function BrandsSection({ brands, t, onSelectBrand }) {
   const railRef = useRef(null)
@@ -18,7 +71,15 @@ export default function BrandsSection({ brands, t, onSelectBrand }) {
   const [modalOpen, setModalOpen] = useState(false)
   const [brandQuery, setBrandQuery] = useState('')
 
-  // Gentle auto-scroll carousel with pause-on-hover (disabled on reduced motion)
+  // Show brands with official logos first in the compact carousel
+  const orderedBrands = useMemo(() => {
+    return [...brands].sort((a, b) => {
+      const aHas = resolveBrandLogo(a) ? 0 : 1
+      const bHas = resolveBrandLogo(b) ? 0 : 1
+      return aHas - bHas
+    })
+  }, [brands])
+
   useEffect(() => {
     if (paused || modalOpen) return
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -31,9 +92,9 @@ export default function BrandsSection({ brands, t, onSelectBrand }) {
       if (atEnd) {
         el.scrollTo({ left: 0, behavior: 'smooth' })
       } else {
-        el.scrollBy({ left: 260, behavior: 'smooth' })
+        el.scrollBy({ left: 238, behavior: 'smooth' })
       }
-    }, 3200)
+    }, 3000)
     return () => clearInterval(id)
   }, [paused, modalOpen])
 
@@ -43,21 +104,20 @@ export default function BrandsSection({ brands, t, onSelectBrand }) {
 
   const filteredBrands = useMemo(() => {
     const q = brandQuery.trim().toLowerCase()
-    if (!q) return brands
-    return brands.filter(
+    if (!q) return orderedBrands
+    return orderedBrands.filter(
       (b) =>
         b.name.toLowerCase().includes(q) ||
         (b.categories || []).some((c) => c.toLowerCase().includes(q)),
     )
-  }, [brands, brandQuery])
+  }, [orderedBrands, brandQuery])
 
   return (
     <section
       id="brands"
-      className="relative border-y border-[#DCE4F0] bg-white py-14 sm:py-16"
+      className="relative border-y border-[#DCE4F0] bg-gradient-to-b from-white via-[#F9FBFE] to-white py-14 sm:py-16"
     >
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Compact Header */}
         <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <p className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE4F0] bg-[#F4F6FA] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#102F68]">
@@ -80,7 +140,7 @@ export default function BrandsSection({ brands, t, onSelectBrand }) {
               type="button"
               onClick={() => scrollRail(-1)}
               aria-label="Scroll brands left"
-              className="hidden h-9 w-9 items-center justify-center rounded-full border border-[#DCE4F0] bg-[#F4F6FA] text-[#102F68] transition hover:bg-[#102F68] hover:text-[#FFC400] sm:inline-flex"
+              className="hidden h-9 w-9 items-center justify-center rounded-full border border-[#DCE4F0] bg-white text-[#102F68] shadow-sm transition hover:bg-[#102F68] hover:text-[#FFC400] sm:inline-flex"
             >
               <ChevronLeft className="h-4.5 w-4.5" />
             </button>
@@ -88,7 +148,7 @@ export default function BrandsSection({ brands, t, onSelectBrand }) {
               type="button"
               onClick={() => scrollRail(1)}
               aria-label="Scroll brands right"
-              className="hidden h-9 w-9 items-center justify-center rounded-full border border-[#DCE4F0] bg-[#F4F6FA] text-[#102F68] transition hover:bg-[#102F68] hover:text-[#FFC400] sm:inline-flex"
+              className="hidden h-9 w-9 items-center justify-center rounded-full border border-[#DCE4F0] bg-white text-[#102F68] shadow-sm transition hover:bg-[#102F68] hover:text-[#FFC400] sm:inline-flex"
             >
               <ChevronRight className="h-4.5 w-4.5" />
             </button>
@@ -105,72 +165,32 @@ export default function BrandsSection({ brands, t, onSelectBrand }) {
           </div>
         </div>
 
-        {/* Compact Horizontal Auto-Scrolling Brand Showcase */}
+        {/* Horizontal Auto-Scrolling Brand Logo Carousel */}
         <div
           ref={railRef}
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
           onTouchStart={() => setPaused(true)}
           onTouchEnd={() => setPaused(false)}
-          className="no-scrollbar mt-7 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 pt-1 scroll-smooth"
+          className="no-scrollbar mt-7 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 pt-2 scroll-smooth"
         >
-          {brands.map((brand, idx) => {
-            const palette = BRAND_PALETTES[idx % BRAND_PALETTES.length]
-            return (
-              <motion.button
-                key={brand.id}
-                type="button"
-                whileHover={{ y: -4, scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                onClick={() => onSelectBrand?.(brand.name)}
-                className={`group relative flex h-28 w-[205px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br p-4 text-left shadow-sm transition-shadow hover:shadow-[0_16px_30px_-14px_rgba(16,47,104,0.35)] hover:ring-2 hover:ring-[#FFC400] sm:w-[225px] ${
-                  palette.bg
-                } ${palette.border ? 'border border-[#DCE4F0]' : 'border border-white/10'}`}
-              >
-                <div className="flex w-full items-center justify-between gap-2">
-                  <span
-                    className="h-2.5 w-2.5 rounded-full"
-                    style={{ backgroundColor: palette.dot }}
-                  />
-                  <span className="font-display text-[10px] font-bold uppercase tracking-widest opacity-60">
-                    {String(idx + 1).padStart(2, '0')}
-                  </span>
-                </div>
-
-                <div>
-                  {brand.logoUrl ? (
-                    <img
-                      src={brand.logoUrl}
-                      alt={brand.name}
-                      className="h-8 max-w-[140px] object-contain"
-                    />
-                  ) : (
-                    <span
-                      className={`font-display block truncate text-lg font-extrabold tracking-tight ${palette.text}`}
-                    >
-                      {brand.name}
-                    </span>
-                  )}
-                  <p
-                    className={`mt-0.5 truncate text-[11px] font-medium ${
-                      palette.border ? 'text-[#172033]/65' : 'text-[#DCE4F0]/85'
-                    }`}
-                  >
-                    {brand.categories?.[0] || 'Hardware & Utility'}
-                  </p>
-                </div>
-              </motion.button>
-            )
-          })}
+          {orderedBrands.map((brand, idx) => (
+            <BrandCard
+              key={brand.id}
+              brand={brand}
+              idx={idx}
+              onClick={onSelectBrand}
+            />
+          ))}
         </div>
 
-        {/* Compact Honest Note + Hindi Disclaimer */}
-        <div className="mt-4 flex flex-col items-start justify-between gap-2 rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] px-4 py-3 text-xs sm:flex-row sm:items-center">
+        {/* Honest Disclaimer + Hindi Notice */}
+        <div className="mt-3 flex flex-col items-start justify-between gap-2 rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] px-4 py-3 text-xs sm:flex-row sm:items-center">
           <p className="flex items-start gap-2 text-[#172033]/75">
             <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#102F68]" />
             <span>{t.brands.note}</span>
           </p>
-          <p className="font-hindi shrink-0 rounded-full bg-[#FFC400]/20 px-3 py-1 text-[11px] font-bold text-[#102F68]">
+          <p className="font-hindi shrink-0 rounded-full bg-[#FFC400]/22 px-3 py-1 text-[11px] font-bold text-[#102F68]">
             {t.brands.hindiNote}
           </p>
         </div>
@@ -194,7 +214,7 @@ export default function BrandsSection({ brands, t, onSelectBrand }) {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 16 }}
               onClick={(e) => e.stopPropagation()}
-              className="flex max-h-[84vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-[#DCE4F0] bg-white shadow-2xl"
+              className="flex max-h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-[#DCE4F0] bg-white shadow-2xl"
             >
               <div className="flex items-center justify-between gap-3 bg-[#102F68] px-5 py-4 text-white">
                 <div>
@@ -228,9 +248,10 @@ export default function BrandsSection({ brands, t, onSelectBrand }) {
                 </div>
               </div>
 
-              <div className="grid flex-1 grid-cols-2 gap-3 overflow-y-auto p-5 sm:grid-cols-3">
+              <div className="grid flex-1 grid-cols-2 gap-3.5 overflow-y-auto p-5 sm:grid-cols-3 md:grid-cols-4">
                 {filteredBrands.map((b, idx) => {
-                  const palette = BRAND_PALETTES[idx % BRAND_PALETTES.length]
+                  const logo = resolveBrandLogo(b)
+                  const stripe = ACCENT_STRIPES[idx % ACCENT_STRIPES.length]
                   return (
                     <button
                       key={b.id}
@@ -239,23 +260,31 @@ export default function BrandsSection({ brands, t, onSelectBrand }) {
                         setModalOpen(false)
                         onSelectBrand?.(b.name)
                       }}
-                      className="rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] p-3.5 text-left transition hover:border-[#FFC400] hover:bg-white hover:shadow-md"
+                      className="flex flex-col items-center justify-between gap-2.5 rounded-2xl border border-[#DCE4F0] bg-[#F4F6FA] p-3.5 text-center transition hover:border-[#FFC400] hover:bg-white hover:shadow-md"
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-display truncate text-sm font-extrabold text-[#102F68]">
-                          {b.name}
-                        </span>
-                        <span
-                          className="h-2 w-2 shrink-0 rounded-full"
-                          style={{
-                            backgroundColor:
-                              palette.dot === '#FFFFFF' ? '#FFC400' : palette.dot,
-                          }}
-                        />
+                      <div className="flex h-11 w-full items-center justify-center">
+                        {logo ? (
+                          <img
+                            src={logo}
+                            alt={`${b.name} logo`}
+                            className="max-h-10 max-w-[120px] object-contain"
+                          />
+                        ) : (
+                          <span
+                            className={`inline-flex h-8 items-center justify-center rounded-lg px-2.5 font-display text-xs font-extrabold ${stripe}`}
+                          >
+                            {b.name}
+                          </span>
+                        )}
                       </div>
-                      <p className="mt-1 line-clamp-1 text-[11px] text-[#172033]/65">
-                        {(b.categories || []).join(', ')}
-                      </p>
+                      <div className="w-full">
+                        <p className="font-display truncate text-xs font-extrabold text-[#102F68]">
+                          {b.name}
+                        </p>
+                        <p className="mt-0.5 line-clamp-1 text-[10px] text-[#172033]/60">
+                          {b.categories?.[0] || 'Hardware'}
+                        </p>
+                      </div>
                     </button>
                   )
                 })}
