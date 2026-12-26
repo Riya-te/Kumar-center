@@ -5,6 +5,7 @@ import { ArrowRight, MessageCircle, Phone } from 'lucide-react'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { MEDIA_MAP } from '../data/media'
 import { buildWhatsAppLink } from '../lib/api'
+import IndustrialBackdrop from './IndustrialBackdrop'
 
 gsap.registerPlugin(ScrollTrigger)
 // Prevent mobile browser address-bar show/hide from jittering ScrollTrigger positions
@@ -17,6 +18,18 @@ const STAGES = [
     id: 'hardware',
     indexLabel: '01',
     photoKey: 'handTools',
+    callouts: {
+      en: [
+        { pos: 'left-[2%] top-[14%]', align: 'right', title: 'Chrome Wrench', sub: 'Adjustable jaw & grip' },
+        { pos: 'right-[2%] top-[22%]', align: 'left', title: 'Claw Hammer', sub: 'Forged steel head' },
+        { pos: 'left-[4%] bottom-[16%]', align: 'right', title: 'Fasteners & Pliers', sub: 'Nuts, bolts & screws' },
+      ],
+      hi: [
+        { pos: 'left-[2%] top-[14%]', align: 'right', title: 'क्रोम रिंच', sub: 'एडजस्टेबल ग्रिप' },
+        { pos: 'right-[2%] top-[22%]', align: 'left', title: 'हथौड़ा', sub: 'मज़बूत स्टील हेड' },
+        { pos: 'left-[4%] bottom-[16%]', align: 'right', title: 'फास्टनर्स व प्लास', sub: 'नट, बोल्ट व स्क्रू' },
+      ],
+    },
     en: {
       eyebrow: 'Stage 01 · Hardware & Tools',
       title: 'Built on Trust Since 2000',
@@ -34,6 +47,18 @@ const STAGES = [
     id: 'electrical',
     indexLabel: '02',
     photoKey: 'electricalShowcase',
+    callouts: {
+      en: [
+        { pos: 'left-[2%] top-[16%]', align: 'right', title: 'Modular Switches', sub: 'Sockets & accessories' },
+        { pos: 'right-[2%] top-[18%]', align: 'left', title: 'LED Lighting', sub: 'Heat-sink housing' },
+        { pos: 'right-[3%] bottom-[18%]', align: 'left', title: 'Copper Wiring', sub: 'Coils & 3-pin plugs' },
+      ],
+      hi: [
+        { pos: 'left-[2%] top-[16%]', align: 'right', title: 'मॉड्यूलर स्विच', sub: 'सॉकेट व एक्सेसरीज़' },
+        { pos: 'right-[2%] top-[18%]', align: 'left', title: 'एलईडी लाइटिंग', sub: 'टिकाऊ बॉडी' },
+        { pos: 'right-[3%] bottom-[18%]', align: 'left', title: 'कॉपर वायरिंग', sub: 'कॉइल व प्लग' },
+      ],
+    },
     en: {
       eyebrow: 'Stage 02 · Electrical & Lighting',
       title: 'Powering Every Home Safely',
@@ -51,6 +76,18 @@ const STAGES = [
     id: 'plumbing',
     indexLabel: '03',
     photoKey: 'plumbingPipes',
+    callouts: {
+      en: [
+        { pos: 'left-[2%] top-[18%]', align: 'right', title: 'Chrome Water Tap', sub: 'Smooth flow spout' },
+        { pos: 'right-[2%] top-[16%]', align: 'left', title: 'Rain Shower', sub: 'Bathroom fixtures' },
+        { pos: 'right-[4%] bottom-[18%]', align: 'left', title: 'Brass Valves', sub: 'PVC pipes & elbows' },
+      ],
+      hi: [
+        { pos: 'left-[2%] top-[18%]', align: 'right', title: 'क्रोम नल', sub: 'सुचारू पानी बहाव' },
+        { pos: 'right-[2%] top-[16%]', align: 'left', title: 'रेन शावर', sub: 'बाथरूम फिटिंग' },
+        { pos: 'right-[4%] bottom-[18%]', align: 'left', title: 'ब्रास वाल्व', sub: 'PVC पाइप व एल्बो' },
+      ],
+    },
     en: {
       eyebrow: 'Stage 03 · Plumbing & Bathroom',
       title: 'Durable Water & Bath Solutions',
@@ -68,6 +105,18 @@ const STAGES = [
     id: 'paints',
     indexLabel: '04',
     photoKey: 'paintShowcase',
+    callouts: {
+      en: [
+        { pos: 'left-[2%] top-[16%]', align: 'right', title: 'Brushes & Putty', sub: 'Surface prep tools' },
+        { pos: 'right-[2%] top-[18%]', align: 'left', title: 'Paint Rollers', sub: 'Even coat finish' },
+        { pos: 'left-[3%] bottom-[16%]', align: 'right', title: 'Colour Swatches', sub: 'Interior & exterior' },
+      ],
+      hi: [
+        { pos: 'left-[2%] top-[16%]', align: 'right', title: 'ब्रश व पुट्टी', sub: 'दीवार तैयारी औज़ार' },
+        { pos: 'right-[2%] top-[18%]', align: 'left', title: 'पेंट रोलर', sub: 'समान फ़िनिश' },
+        { pos: 'left-[3%] bottom-[16%]', align: 'right', title: 'रंग विकल्प', sub: 'अंदरूनी व बाहरी' },
+      ],
+    },
     en: {
       eyebrow: 'Stage 04 · Paints & Finishing',
       title: 'Colour & Finish That Lasts',
@@ -85,17 +134,21 @@ const STAGES = [
     id: 'store',
     indexLabel: '05',
     photoKey: 'exteriorHero',
+    callouts: {
+      en: [],
+      hi: [],
+    },
     en: {
-      eyebrow: 'Stage 05 · Getalsud Bazar, Ranchi',
+      eyebrow: 'Stage 05 · Household, Agriculture & Store',
       title: 'Kumar Center',
       subtitle: 'Serving Getalsud Since 2000 · गुणवत्ता, भरोसा और सेवा।',
-      desc: 'Visit our physical store every day from 7:00 AM to 8:00 PM at Getalsud Bazar, Angara, Ranchi – 835103.',
+      desc: 'From household utility & agricultural supplies to hardware, visit our real physical store daily (7:00 AM – 8:00 PM) at Getalsud Bazar, Angara, Ranchi – 835103.',
     },
     hi: {
-      eyebrow: 'चरण 05 · गेतलसूद बाज़ार, रांची',
+      eyebrow: 'चरण 05 · घरेलू, कृषि सामग्री और स्टोर',
       title: 'कुमार सेंटर',
       subtitle: '2000 से गेतलसूद की सेवा में · गुणवत्ता, भरोसा और सेवा।',
-      desc: 'गेतलसूद बाज़ार, अनगड़ा, रांची – 835103 पर प्रतिदिन सुबह 7:00 से रात 8:00 बजे तक पधारें।',
+      desc: 'घरेलू उपयोग, कृषि सामग्री से लेकर हार्डवेयर तक—गेतलसूद बाज़ार, अनगड़ा, रांची – 835103 पर प्रतिदिन सुबह 7:00 से रात 8:00 बजे तक पधारें।',
     },
   },
 ]
@@ -103,7 +156,7 @@ const STAGES = [
 function StaticPhotoStage({ stage }) {
   const src = MEDIA_MAP[stage.photoKey]
   return (
-    <div className="relative h-full w-full flex items-center justify-center p-4 sm:p-8">
+    <div className="relative flex h-full w-full items-center justify-center p-4 sm:p-8">
       <motion.div
         key={stage.id}
         initial={{ opacity: 0, scale: 0.94, y: 18 }}
@@ -127,10 +180,12 @@ function StaticPhotoStage({ stage }) {
 export default function CinematicShowcase({ settings, lang }) {
   const sectionRef = useRef(null)
   const progressRef = useRef(0)
+  const pointerRef = useRef({ x: 0, y: 0 })
   const reduced = useReducedMotion()
 
   const [activeStage, setActiveStage] = useState(0)
   const [scrollPct, setScrollPct] = useState(0)
+  const [pointer, setPointer] = useState({ x: 0, y: 0 })
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)').matches : false,
   )
@@ -154,7 +209,7 @@ export default function CinematicShowcase({ settings, lang }) {
     return () => mq.removeEventListener('change', check)
   }, [])
 
-  // GSAP ScrollTrigger controlling 3D progress smoothly without DOM hijacking
+  // GSAP ScrollTrigger controlling 3D progress smoothly without scroll hijacking
   useEffect(() => {
     if (reduced || !sectionRef.current) return
 
@@ -194,10 +249,26 @@ export default function CinematicShowcase({ settings, lang }) {
     }
   }
 
+  const handleMouseMove = (e) => {
+    if (reduced || isMobile) return
+    const r = e.currentTarget.getBoundingClientRect()
+    const next = {
+      x: (e.clientX - r.left) / r.width - 0.5,
+      y: (e.clientY - r.top) / r.height - 0.5,
+    }
+    pointerRef.current = next
+    setPointer(next)
+  }
+
+  const handleMouseLeave = () => {
+    const reset = { x: 0, y: 0 }
+    pointerRef.current = reset
+    setPointer(reset)
+  }
+
   const stage = STAGES[activeStage]
   const copy = lang === 'hi' ? stage.hi : stage.en
-  // Mobile MUST experience the real 3D showcase too; fallback ONLY when WebGL is
-  // unavailable, renderer errors, or user explicitly prefers reduced motion.
+  const callouts = lang === 'hi' ? stage.callouts.hi : stage.callouts.en
   const use3D = webglReady && !reduced
   const waUrl = buildWhatsAppLink(
     settings.whatsappNumber,
@@ -208,8 +279,10 @@ export default function CinematicShowcase({ settings, lang }) {
     <section
       id="showcase-3d"
       ref={sectionRef}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
       aria-label="Everything Your Home Needs 3D Showcase"
-      className={`relative bg-[#0B214B] text-white ${
+      className={`relative bg-[#071530] text-white ${
         reduced ? 'py-16' : 'h-[400vh] md:h-[460vh]'
       }`}
     >
@@ -220,14 +293,18 @@ export default function CinematicShowcase({ settings, lang }) {
             : 'sticky top-0 flex h-[100svh] w-full flex-col justify-center overflow-hidden'
         }`}
       >
-        {/* Cinematic Deep Navy & Gold Studio Background */}
+        {/* Base deep navy industrial showroom surface */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_55%_at_70%_48%,rgba(23,61,120,0.88),transparent_68%),radial-gradient(ellipse_45%_40%_at_18%_22%,rgba(255,196,0,0.12),transparent_62%),linear-gradient(150deg,#102D59_0%,#071530_100%)]"
+          className="pointer-events-none absolute inset-0 bg-[linear-gradient(155deg,#102D59_0%,#0B214B_48%,#06132B_100%)]"
         />
-        <div
-          aria-hidden="true"
-          className="architectural-grid pointer-events-none absolute inset-0 opacity-45"
+
+        {/* Live Reusable Animated Industrial Background (stage-reactive) */}
+        <IndustrialBackdrop
+          variant="dark"
+          intensity="rich"
+          accent={stage.id}
+          pointer={pointer}
         />
 
         {/* Top Section Eyebrow + Scroll Progress Indicator */}
@@ -344,25 +421,79 @@ export default function CinematicShowcase({ settings, lang }) {
                 </button>
               ))}
             </div>
+
+            {/* Subtle honest exhibition caption */}
+            <p className="mt-3 text-[10px] font-medium tracking-wide text-[#DCE4F0]/55">
+              {activeStage === 4
+                ? lang === 'hi'
+                  ? 'वास्तविक कुमार सेंटर दुकान की तस्वीरें · 3D परिवेश संकेतात्मक है'
+                  : 'Real Kumar Center shop photos · Surrounding 3D models are illustrative'
+                : lang === 'hi'
+                  ? 'इंटरैक्टिव 3D प्रदर्शनी मॉडल (संकेतात्मक दृश्य)'
+                  : 'Interactive 3D exhibition models (illustrative visual)'}
+            </p>
           </div>
 
-          {/* Right Large 3D Composition / Stage 5 Real Storefront Reveal */}
+          {/* Right Large 3D Exhibition / Stage 5 Real Storefront Reveal */}
           <div className="relative h-[38svh] min-h-[250px] w-full sm:h-[44svh] md:col-span-7 md:h-[70svh]">
-            {/* Real 3D Canvas active on desktop, tablet AND mobile */}
+            {/* Real 3D Canvas active across desktop, tablet AND mobile (even lightly framing Stage 05!) */}
             {use3D && (
               <div
-                className={`absolute inset-0 transition-opacity duration-500 ${
-                  activeStage === 4 ? 'pointer-events-none opacity-0' : 'opacity-100'
+                className={`absolute inset-0 transition-opacity duration-700 ${
+                  activeStage === 4 ? 'opacity-85' : 'opacity-100'
                 }`}
               >
                 <Suspense fallback={<StaticPhotoStage stage={stage} />}>
                   <ShowcaseScene3D
                     progressRef={progressRef}
+                    pointerRef={pointerRef}
                     compact={isMobile}
                     fallback={<StaticPhotoStage stage={stage} />}
                   />
                 </Suspense>
               </div>
+            )}
+
+            {/* Floating technical callout labels with hairline connector lines (desktop & tablet) */}
+            {use3D && callouts.length > 0 && (
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={`callouts-${stage.id}-${lang}`}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.35 }}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 z-10 hidden lg:block"
+                >
+                  {callouts.map((c, idx) => (
+                    <motion.div
+                      key={c.title}
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.4, delay: idx * 0.08 }}
+                      className={`absolute flex items-center gap-2 ${c.pos} ${
+                        c.align === 'left' ? 'flex-row-reverse' : 'flex-row'
+                      }`}
+                    >
+                      <div
+                        className={`rounded-lg border border-white/15 bg-[#071530]/75 px-2.5 py-1.5 backdrop-blur-md ${
+                          c.align === 'right' ? 'text-right' : 'text-left'
+                        }`}
+                      >
+                        <p className="font-display text-[11px] font-bold leading-tight text-white">
+                          {c.title}
+                        </p>
+                        <p className="text-[10px] leading-tight text-[#FFC400]/85">
+                          {c.sub}
+                        </p>
+                      </div>
+                      <span className="h-px w-8 bg-gradient-to-r from-[#FFC400]/75 to-white/20" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#FFC400] shadow-[0_0_8px_rgba(255,196,0,0.85)]" />
+                    </motion.div>
+                  ))}
+                </motion.div>
+              </AnimatePresence>
             )}
 
             {/* Static fallback ONLY when WebGL unavailable or reduced-motion enabled */}
@@ -374,7 +505,7 @@ export default function CinematicShowcase({ settings, lang }) {
               </div>
             )}
 
-            {/* Stage 5: Real Kumar Center Exterior & Interior Layered Reveal (consistent on mobile too!) */}
+            {/* Stage 5: Real Kumar Center Exterior & Interior Layered Reveal (framed by warm 3D models) */}
             <AnimatePresence>
               {activeStage === 4 && (
                 <motion.div
@@ -382,10 +513,10 @@ export default function CinematicShowcase({ settings, lang }) {
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.95, y: 14 }}
                   transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-                  className="relative flex h-full w-full items-center justify-center p-1 sm:p-6"
+                  className="relative z-20 flex h-full w-full items-center justify-center p-2 sm:p-8"
                 >
-                  <div className="relative w-full max-w-xl pb-4 sm:pb-6">
-                    <div className="relative overflow-hidden rounded-2xl border border-[#FFC400]/50 bg-[#0B214B] p-1 shadow-[0_28px_60px_-18px_rgba(4,14,34,0.9)] sm:rounded-3xl sm:p-1.5">
+                  <div className="relative w-full max-w-lg pb-4 sm:pb-6">
+                    <div className="relative overflow-hidden rounded-2xl border border-[#FFC400]/55 bg-[#0B214B]/95 p-1 shadow-[0_28px_60px_-18px_rgba(4,14,34,0.92)] sm:rounded-3xl sm:p-1.5">
                       <span aria-hidden="true" className="pointer-events-none absolute left-2.5 top-2.5 z-20 h-4 w-4 border-l-2 border-t-2 border-[#FFC400] sm:left-3 sm:top-3 sm:h-5 sm:w-5" />
                       <span aria-hidden="true" className="pointer-events-none absolute bottom-2.5 right-2.5 z-20 h-4 w-4 border-b-2 border-r-2 border-[#FFC400] sm:bottom-3 sm:right-3 sm:h-5 sm:w-5" />
                       <div className="aspect-[16/10] overflow-hidden rounded-xl sm:rounded-2xl">

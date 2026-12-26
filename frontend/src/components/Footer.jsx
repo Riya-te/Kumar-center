@@ -17,6 +17,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { MEDIA_MAP } from '../data/media'
 import { buildWhatsAppLink } from '../lib/api'
+import IndustrialBackdrop from './IndustrialBackdrop'
 
 export default function Footer({ settings, categories, lang, t, onSelectCategory }) {
   const [copied, setCopied] = useState(false)
@@ -61,14 +62,15 @@ export default function Footer({ settings, categories, lang, t, onSelectCategory
   return (
     <>
       <footer className="relative overflow-hidden bg-gradient-to-b from-[#0B2860] to-[#071B3D] text-[#DCE4F0]">
+        <IndustrialBackdrop variant="dark" intensity="subtle" accent="store" />
         {/* Animated Gold Shimmer Ribbon */}
         <div
           aria-hidden="true"
-          className="h-1.5 w-full bg-[linear-gradient(90deg,#102F68,#FFC400,#FFE37D,#FFC400,#102F68)] bg-[length:220%_100%]"
+          className="relative z-10 h-1.5 w-full bg-[linear-gradient(90deg,#102F68,#FFC400,#FFE37D,#FFC400,#102F68)] bg-[length:220%_100%]"
           style={{ animation: 'goldShimmer 7s ease-in-out infinite' }}
         />
 
-        <div className="mx-auto w-full max-w-7xl px-4 pb-10 pt-14 sm:px-6 lg:px-8">
+        <div className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-10 pt-14 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12">
             {/* Brand */}
             <motion.div

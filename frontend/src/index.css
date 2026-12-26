@@ -75,6 +75,38 @@ section[id] {
   background-size: 48px 48px;
 }
 
+/* Continuous seamless industrial blueprint grid drift */
+@keyframes industrialGridDrift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(64px, 64px, 0);
+  }
+}
+
+.industrial-grid-dark {
+  background-image:
+    linear-gradient(to right, rgba(220, 228, 240, 0.075) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(220, 228, 240, 0.075) 1px, transparent 1px),
+    linear-gradient(to right, rgba(255, 196, 0, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 196, 0, 0.03) 1px, transparent 1px);
+  background-size: 64px 64px, 64px 64px, 256px 256px, 256px 256px;
+  animation: industrialGridDrift 22s linear infinite;
+}
+
+.industrial-grid-light {
+  background-image:
+    linear-gradient(to right, rgba(16, 47, 104, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(16, 47, 104, 0.04) 1px, transparent 1px);
+  background-size: 64px 64px;
+  animation: industrialGridDrift 30s linear infinite;
+}
+
+.industrial-paused {
+  animation-play-state: paused !important;
+}
+
 /* Refined subtle technical blueprint surface (no busy checkerboard!) */
 .indian-lattice {
   background-color: #F4F6FA;

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { useRef } from 'react'
 import { MEDIA_MAP } from '../data/media'
+import IndustrialBackdrop from './IndustrialBackdrop'
 import OrnamentalDivider from './OrnamentalDivider'
 
 export default function OwnerSection({ settings, lang, t }) {
@@ -49,9 +50,10 @@ export default function OwnerSection({ settings, lang, t }) {
   return (
     <section
       id="founder"
-      className="architectural-grid-light relative overflow-hidden bg-[#F4F6FA] py-16 sm:py-24"
+      className="relative overflow-x-clip bg-[#F4F6FA] py-16 sm:py-24"
     >
-      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+      <IndustrialBackdrop variant="light" intensity="subtle" />
+      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-14">
           {/* Authentic Portrait */}
           <motion.div

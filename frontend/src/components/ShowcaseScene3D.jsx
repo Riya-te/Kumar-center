@@ -3,6 +3,7 @@ import { Canvas } from '@react-three/fiber'
 import { Component, useState } from 'react'
 import { useInViewport } from '../hooks/useInViewport'
 import ShowcaseModels from './ShowcaseModels'
+import IndustrialEnvironment3D from './three/IndustrialEnvironment3D'
 import StudioLighting from './three/StudioLighting'
 
 class WebGLErrorBoundary extends Component {
@@ -19,7 +20,12 @@ class WebGLErrorBoundary extends Component {
   }
 }
 
-export default function ShowcaseScene3D({ progressRef, compact = false, fallback }) {
+export default function ShowcaseScene3D({
+  progressRef,
+  pointerRef,
+  compact = false,
+  fallback,
+}) {
   const [wrapRef, inView] = useInViewport('220px 0px')
   const [contextLost, setContextLost] = useState(false)
 
@@ -31,9 +37,9 @@ export default function ShowcaseScene3D({ progressRef, compact = false, fallback
         <Canvas
           frameloop={inView ? 'always' : 'demand'}
           shadows={!compact}
-          dpr={compact ? [1, 1.2] : [1, 1.75]}
+          dpr={compact ? [1, 1.25] : [1, 1.75]}
           camera={{
-            position: [0, compact ? 0.15 : 0.25, compact ? 6.2 : 5.6],
+            position: [0, compact ? 0.14 : 0.24, compact ? 6.25 : 5.65],
             fov: compact ? 42 : 38,
           }}
           gl={{
@@ -50,15 +56,20 @@ export default function ShowcaseScene3D({ progressRef, compact = false, fallback
           className="h-full w-full"
         >
           <StudioLighting compact={compact} />
-          <ShowcaseModels progressRef={progressRef} compact={compact} />
+          <IndustrialEnvironment3D progressRef={progressRef} compact={compact} />
+          <ShowcaseModels
+            progressRef={progressRef}
+            pointerRef={pointerRef}
+            compact={compact}
+          />
 
           {!compact && (
             <ContactShadows
               position={[0, -1.78, 0]}
-              opacity={0.42}
-              scale={7}
+              opacity={0.44}
+              scale={7.2}
               blur={2.4}
-              far={4.2}
+              far={4.4}
               color="#030A18"
             />
           )}

@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { api, buildWhatsAppLink } from '../lib/api'
+import IndustrialBackdrop from './IndustrialBackdrop'
 import OrnamentalDivider from './OrnamentalDivider'
 
 export default function BulkEnquirySection({
@@ -92,10 +93,7 @@ export default function BulkEnquirySection({
       id="bulk"
       className="relative overflow-hidden bg-[#102F68] py-16 text-white sm:py-24"
     >
-      <div
-        aria-hidden="true"
-        className="architectural-grid pointer-events-none absolute inset-0 opacity-60"
-      />
+      <IndustrialBackdrop variant="dark" intensity="subtle" accent="hardware" />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#FFC400]/15 blur-3xl"
