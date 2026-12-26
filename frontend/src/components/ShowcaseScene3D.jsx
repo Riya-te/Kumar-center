@@ -1,6 +1,6 @@
 import { ContactShadows, Environment, Lightformer } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
-import { Component } from 'react'
+import { Component, useState } from 'react'
 import ShowcaseModels from './ShowcaseModels'
 
 class WebGLErrorBoundary extends Component {
@@ -18,21 +18,34 @@ class WebGLErrorBoundary extends Component {
 }
 
 export default function ShowcaseScene3D({ progressRef, compact = false, fallback }) {
+  const [contextLost, setContextLost] = useState(false)
+
+  if (contextLost) return fallback || null
+
   return (
     <WebGLErrorBoundary fallback={fallback}>
       <Canvas
         shadows={!compact}
-        dpr={compact ? [1, 1.25] : [1, 1.75]}
-        camera={{ position: [0, 0.25, compact ? 6.8 : 5.6], fov: 38 }}
+        dpr={compact ? [1, 1.2] : [1, 1.75]}
+        camera={{
+          position: [0, compact ? 0.15 : 0.25, compact ? 6.2 : 5.6],
+          fov: compact ? 42 : 38,
+        }}
         gl={{
           alpha: true,
-          antialias: true,
+          antialias: !compact,
           powerPreference: compact ? 'low-power' : 'high-performance',
+        }}
+        onCreated={({ gl }) => {
+          gl.domElement.addEventListener('webglcontextlost', (e) => {
+            e.preventDefault()
+            setContextLost(true)
+          })
         }}
         className="h-full w-full"
       >
         {/* Controlled Studio Lighting */}
-        <ambientLight intensity={0.42} color="#DCE4F0" />
+        <ambientLight intensity={compact ? 0.55 : 0.42} color="#DCE4F0" />
         <directionalLight
           position={[4, 6, 5]}
           intensity={2.0}
@@ -43,8 +56,8 @@ export default function ShowcaseScene3D({ progressRef, compact = false, fallback
         <directionalLight position={[-5, 2, -2]} intensity={0.9} color="#7DA6E8" />
         <pointLight position={[2, -2, 3]} intensity={0.9} color="#FFC400" distance={10} />
 
-        {/* Self-contained procedural studio reflection environment (zero external HDR!) */}
-        <Environment resolution={128} frames={1}>
+        {/* Self-contained procedural studio reflection environment (lower res on mobile) */}
+        <Environment resolution={compact ? 64 : 128} frames={1}>
           <Lightformer
             form="rect"
             intensity={2.2}

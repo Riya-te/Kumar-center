@@ -13,9 +13,9 @@ const FLOATING_ITEMS = [
   {
     id: 'wrench',
     Icon: Wrench,
-    pos: 'left-2 top-16 xl:left-5 xl:top-20',
-    size: 'h-11 w-11',
-    iconSize: 'h-5 w-5',
+    pos: 'right-3 top-20 opacity-60 md:left-2 md:right-auto md:top-16 md:opacity-100 xl:left-5 xl:top-20',
+    size: 'h-9 w-9 md:h-11 md:w-11',
+    iconSize: 'h-4 w-4 md:h-5 md:w-5',
     rotate: -24,
     drift: -10,
     dur: 6.2,
@@ -37,9 +37,9 @@ const FLOATING_ITEMS = [
   {
     id: 'nut',
     Icon: Nut,
-    pos: 'left-1 bottom-20 xl:left-4 xl:bottom-24',
-    size: 'h-10 w-10',
-    iconSize: 'h-5 w-5',
+    pos: 'right-3 bottom-16 opacity-60 md:left-1 md:right-auto md:bottom-20 md:opacity-100 xl:left-4 xl:bottom-24',
+    size: 'h-8.5 w-8.5 md:h-10 md:w-10',
+    iconSize: 'h-4 w-4 md:h-5 md:w-5',
     rotate: 15,
     drift: 9,
     dur: 5.8,
@@ -115,7 +115,7 @@ export default function HeroFloatingObjects({ pointer = { x: 0, y: 0 } }) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-0 hidden overflow-hidden md:block"
+      className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
     >
       {/* Layered navy & gold ambient depth */}
       <div className="absolute -left-16 top-16 h-64 w-64 rounded-full bg-[#FFC400]/[0.08] blur-3xl" />

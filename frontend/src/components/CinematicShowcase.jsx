@@ -7,6 +7,8 @@ import { MEDIA_MAP } from '../data/media'
 import { buildWhatsAppLink } from '../lib/api'
 
 gsap.registerPlugin(ScrollTrigger)
+// Prevent mobile browser address-bar show/hide from jittering ScrollTrigger positions
+ScrollTrigger.config({ ignoreMobileResize: true })
 
 const ShowcaseScene3D = lazy(() => import('./ShowcaseScene3D'))
 
@@ -194,7 +196,9 @@ export default function CinematicShowcase({ settings, lang }) {
 
   const stage = STAGES[activeStage]
   const copy = lang === 'hi' ? stage.hi : stage.en
-  const use3D = webglReady && !reduced && !isMobile
+  // Mobile MUST experience the real 3D showcase too; fallback ONLY when WebGL is
+  // unavailable, renderer errors, or user explicitly prefers reduced motion.
+  const use3D = webglReady && !reduced
   const waUrl = buildWhatsAppLink(
     settings.whatsappNumber,
     `Hello ${settings.businessName}, I explored your 3D showcase and would like to enquire.`,
@@ -206,7 +210,7 @@ export default function CinematicShowcase({ settings, lang }) {
       ref={sectionRef}
       aria-label="Everything Your Home Needs 3D Showcase"
       className={`relative bg-[#0B214B] text-white ${
-        reduced ? 'py-16' : 'h-[420vh] md:h-[460vh]'
+        reduced ? 'py-16' : 'h-[400vh] md:h-[460vh]'
       }`}
     >
       <div
@@ -255,36 +259,36 @@ export default function CinematicShowcase({ settings, lang }) {
           </div>
         </div>
 
-        {/* Main Split Layout: Left Story + Right 3D Stage */}
-        <div className="relative z-10 mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 items-center gap-6 px-4 py-6 sm:px-6 md:grid-cols-12 md:gap-8 lg:px-8">
+        {/* Main Split Layout: Same identity & 3D stage across desktop, tablet and mobile */}
+        <div className="relative z-10 mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 content-center items-center gap-3 px-4 py-3 sm:gap-5 sm:px-6 md:grid-cols-12 md:gap-8 md:py-6 lg:px-8">
           {/* Left Changing Headings, Story & Stage Controls */}
           <div className="md:col-span-5">
             <AnimatePresence mode="wait">
               <motion.div
                 key={`${stage.id}-${lang}`}
-                initial={{ opacity: 0, y: 16 }}
+                initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
-                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
               >
-                <p className="inline-flex items-center gap-2 rounded-full border border-[#FFC400]/40 bg-[#FFC400]/12 px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#FFC400]">
+                <p className="inline-flex items-center gap-2 rounded-full border border-[#FFC400]/40 bg-[#FFC400]/12 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#FFC400] sm:px-3.5 sm:text-[11px]">
                   {copy.eyebrow}
                 </p>
 
                 <h2
-                  className={`font-display mt-3 text-3xl font-extrabold leading-[1.08] tracking-[-0.025em] text-white sm:text-4xl lg:text-[2.85rem] ${
+                  className={`font-display mt-2 text-2xl font-extrabold leading-[1.08] tracking-[-0.025em] text-white sm:mt-3 sm:text-4xl lg:text-[2.85rem] ${
                     lang === 'hi' ? 'font-hindi tracking-normal' : ''
                   }`}
                 >
                   {copy.title}
                 </h2>
 
-                <p className="font-hindi mt-2 text-sm font-semibold text-[#FFC400] sm:text-base">
+                <p className="font-hindi mt-1.5 text-xs font-semibold text-[#FFC400] sm:mt-2 sm:text-base">
                   {copy.subtitle}
                 </p>
 
                 <p
-                  className={`mt-3 max-w-md text-sm leading-relaxed text-[#DCE4F0] sm:text-base ${
+                  className={`mt-2 max-w-md text-xs leading-relaxed text-[#DCE4F0] sm:mt-3 sm:text-base ${
                     lang === 'hi' ? 'font-hindi' : ''
                   }`}
                 >
@@ -293,28 +297,28 @@ export default function CinematicShowcase({ settings, lang }) {
 
                 {/* Stage 5 CTAs */}
                 {activeStage === 4 && (
-                  <div className="mt-6 flex flex-wrap gap-2.5">
+                  <div className="mt-4 flex flex-wrap gap-2 sm:mt-6 sm:gap-2.5">
                     <a
                       href="#products"
-                      className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#FFC400] px-5 text-xs font-extrabold text-[#102D59] shadow-lg transition hover:bg-[#FFD02C] sm:text-sm"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#FFC400] px-4 text-xs font-extrabold text-[#102D59] shadow-lg transition hover:bg-[#FFD02C] sm:min-h-[44px] sm:gap-2 sm:px-5 sm:text-sm"
                     >
                       <span>{lang === 'hi' ? 'उत्पाद देखें' : 'Explore Products'}</span>
-                      <ArrowRight className="h-4 w-4" />
+                      <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                     </a>
                     <a
                       href="#contact"
-                      className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 text-xs font-bold text-white backdrop-blur-sm transition hover:border-[#FFC400] sm:text-sm"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3.5 text-xs font-bold text-white backdrop-blur-sm transition hover:border-[#FFC400] sm:min-h-[44px] sm:gap-2 sm:px-4 sm:text-sm"
                     >
-                      <Phone className="h-4 w-4 text-[#FFC400]" />
+                      <Phone className="h-3.5 w-3.5 text-[#FFC400] sm:h-4 sm:w-4" />
                       <span>{lang === 'hi' ? 'संपर्क करें' : 'Contact the Owner'}</span>
                     </a>
                     <a
                       href={waUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#FFC400]/50 bg-[#FFC400]/15 px-4 text-xs font-bold text-[#FFC400] transition hover:bg-[#FFC400] hover:text-[#102D59] sm:text-sm"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#FFC400]/50 bg-[#FFC400]/15 px-3.5 text-xs font-bold text-[#FFC400] transition hover:bg-[#FFC400] hover:text-[#102D59] sm:min-h-[44px] sm:gap-2 sm:px-4 sm:text-sm"
                     >
-                      <MessageCircle className="h-4 w-4" />
+                      <MessageCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                       <span>{lang === 'hi' ? 'व्हाट्सऐप पूछताछ' : 'WhatsApp Enquiry'}</span>
                     </a>
                   </div>
@@ -323,14 +327,14 @@ export default function CinematicShowcase({ settings, lang }) {
             </AnimatePresence>
 
             {/* Clickable 5-Stage Progress Navigation Pills */}
-            <div className="mt-7 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap gap-1.5 sm:mt-7 sm:gap-2">
               {STAGES.map((st, idx) => (
                 <button
                   key={st.id}
                   type="button"
                   onClick={() => jumpToStage(idx)}
                   aria-label={`Jump to ${st.en.eyebrow}`}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold transition ${
+                  className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold transition ${
                     activeStage === idx
                       ? 'border-[#FFC400] bg-[#FFC400] text-[#102D59] shadow-sm'
                       : 'border-white/15 bg-white/[0.06] text-[#DCE4F0] hover:border-[#FFC400]/50 hover:text-white'
@@ -343,8 +347,8 @@ export default function CinematicShowcase({ settings, lang }) {
           </div>
 
           {/* Right Large 3D Composition / Stage 5 Real Storefront Reveal */}
-          <div className="relative h-[320px] w-full sm:h-[400px] md:col-span-7 md:h-[70svh]">
-            {/* 3D Canvas visible cleanly across Stages 1–4, gracefully yields on Stage 5 */}
+          <div className="relative h-[38svh] min-h-[250px] w-full sm:h-[44svh] md:col-span-7 md:h-[70svh]">
+            {/* Real 3D Canvas active on desktop, tablet AND mobile */}
             {use3D && (
               <div
                 className={`absolute inset-0 transition-opacity duration-500 ${
@@ -361,7 +365,7 @@ export default function CinematicShowcase({ settings, lang }) {
               </div>
             )}
 
-            {/* Mobile / Reduced-motion / No-WebGL graceful real photo fallback */}
+            {/* Static fallback ONLY when WebGL unavailable or reduced-motion enabled */}
             {!use3D && activeStage < 4 && (
               <div className="absolute inset-0">
                 <AnimatePresence mode="wait">
@@ -370,21 +374,21 @@ export default function CinematicShowcase({ settings, lang }) {
               </div>
             )}
 
-            {/* Stage 5: Real Kumar Center Exterior & Interior Layered Reveal */}
+            {/* Stage 5: Real Kumar Center Exterior & Interior Layered Reveal (consistent on mobile too!) */}
             <AnimatePresence>
               {activeStage === 4 && (
                 <motion.div
-                  initial={{ opacity: 0, scale: 0.94, y: 24 }}
+                  initial={{ opacity: 0, scale: 0.94, y: 20 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.95, y: 18 }}
-                  transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                  className="relative flex h-full w-full items-center justify-center p-2 sm:p-6"
+                  exit={{ opacity: 0, scale: 0.95, y: 14 }}
+                  transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                  className="relative flex h-full w-full items-center justify-center p-1 sm:p-6"
                 >
-                  <div className="relative w-full max-w-xl">
-                    <div className="relative overflow-hidden rounded-3xl border border-[#FFC400]/50 bg-[#0B214B] p-1.5 shadow-[0_34px_72px_-18px_rgba(4,14,34,0.9)]">
-                      <span aria-hidden="true" className="pointer-events-none absolute left-3 top-3 z-20 h-5 w-5 border-l-2 border-t-2 border-[#FFC400]" />
-                      <span aria-hidden="true" className="pointer-events-none absolute bottom-3 right-3 z-20 h-5 w-5 border-b-2 border-r-2 border-[#FFC400]" />
-                      <div className="aspect-[16/10] overflow-hidden rounded-2xl">
+                  <div className="relative w-full max-w-xl pb-4 sm:pb-6">
+                    <div className="relative overflow-hidden rounded-2xl border border-[#FFC400]/50 bg-[#0B214B] p-1 shadow-[0_28px_60px_-18px_rgba(4,14,34,0.9)] sm:rounded-3xl sm:p-1.5">
+                      <span aria-hidden="true" className="pointer-events-none absolute left-2.5 top-2.5 z-20 h-4 w-4 border-l-2 border-t-2 border-[#FFC400] sm:left-3 sm:top-3 sm:h-5 sm:w-5" />
+                      <span aria-hidden="true" className="pointer-events-none absolute bottom-2.5 right-2.5 z-20 h-4 w-4 border-b-2 border-r-2 border-[#FFC400] sm:bottom-3 sm:right-3 sm:h-5 sm:w-5" />
+                      <div className="aspect-[16/10] overflow-hidden rounded-xl sm:rounded-2xl">
                         <img
                           src={MEDIA_MAP.exteriorHero}
                           alt="Kumar Center storefront in Getalsud Bazar, Ranchi"
@@ -393,7 +397,7 @@ export default function CinematicShowcase({ settings, lang }) {
                       </div>
                     </div>
 
-                    <div className="absolute -bottom-6 -left-3 hidden w-[44%] overflow-hidden rounded-2xl border-2 border-white bg-white shadow-2xl sm:block">
+                    <div className="absolute bottom-0 left-2 w-[40%] overflow-hidden rounded-xl border-2 border-white bg-white shadow-2xl sm:-bottom-4 sm:-left-3 sm:w-[44%] sm:rounded-2xl">
                       <div className="aspect-[4/3] overflow-hidden">
                         <img
                           src={MEDIA_MAP.interiorShop}

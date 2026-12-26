@@ -595,10 +595,10 @@ export default function ShowcaseModels({ progressRef, compact = false }) {
 
   useFrame((state) => {
     const p = progressRef.current
-    // Subtle cinematic camera dolly responding to scroll progress
+    // Smooth scroll-linked camera dolly tuned for both desktop and mobile framing
     const targetX = compact ? 0 : Math.sin(p * Math.PI * 2) * 0.22
-    const targetY = 0.25 + Math.cos(p * Math.PI) * 0.18
-    const targetZ = compact ? 6.8 : 5.6 - Math.sin(p * Math.PI) * 0.4
+    const targetY = (compact ? 0.12 : 0.25) + Math.cos(p * Math.PI) * 0.14
+    const targetZ = compact ? 6.1 - Math.sin(p * Math.PI) * 0.25 : 5.6 - Math.sin(p * Math.PI) * 0.4
     state.camera.position.x = THREE.MathUtils.lerp(state.camera.position.x, targetX, 0.06)
     state.camera.position.y = THREE.MathUtils.lerp(state.camera.position.y, targetY, 0.06)
     state.camera.position.z = THREE.MathUtils.lerp(state.camera.position.z, targetZ, 0.06)
