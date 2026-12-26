@@ -12,6 +12,7 @@ import {
 import { useMemo, useRef } from 'react'
 import { isIllustrativeKey, resolveImageSrc } from '../data/media'
 import IllustrativeVisual from './IllustrativeVisual'
+import OrnamentalDivider from './OrnamentalDivider'
 import ProductCard from './ProductCard'
 
 function CarouselRow({ children, title, subtitle, badge }) {
@@ -75,6 +76,7 @@ export default function ProductCatalogue({
   brands,
   settings,
   lang,
+  t,
   searchQuery,
   setSearchQuery,
   selectedCategory,
@@ -92,15 +94,22 @@ export default function ProductCatalogue({
   onToggleCompare,
   onOpenDetail,
 }) {
+  const localizedCatName = (cat) =>
+    lang === 'hi'
+      ? t.categoryNames?.[cat.slug] || cat.hindiName || cat.name
+      : cat.name
+
   const categoryMap = useMemo(() => {
     const map = {}
     categories.forEach((c) => {
-      map[c.slug] = c.name
+      map[c.slug] =
+        lang === 'hi'
+          ? t.categoryNames?.[c.slug] || c.hindiName || c.name
+          : c.name
     })
     return map
-  }, [categories])
+  }, [categories, lang, t])
 
-  // Real calculated product count per category
   const countByCategory = useMemo(() => {
     const counts = {}
     products.forEach((p) => {
@@ -171,9 +180,12 @@ export default function ProductCatalogue({
     showFavoritesOnly
 
   return (
-    <section id="products" className="relative bg-[#F4F6FA] py-16 sm:py-24">
+    <section
+      id="products"
+      className="indian-lattice relative bg-[#F4F6FA] py-16 sm:py-24"
+    >
       <div className="mx-auto w-full max-w-7xl space-y-14 px-4 sm:px-6 lg:px-8">
-        {/* Section Heading */}
+        {/* Heading */}
         <motion.div
           initial={{ opacity: 0, y: 18 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -183,21 +195,25 @@ export default function ProductCatalogue({
           <div>
             <p className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE4F0] bg-white px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#102F68]">
               <Layers className="h-3.5 w-3.5 text-[#FFC400]" />
-              <span>{lang === 'hi' ? 'उत्पाद सूची' : 'Product Catalogue'}</span>
+              <span>{t.catalogue.badge}</span>
             </p>
-            <h2 className="font-display mt-3 text-3xl font-extrabold tracking-[-0.025em] text-[#102F68] sm:text-4xl">
-              {lang === 'hi'
-                ? 'घर और निर्माण की हर श्रेणी'
-                : 'Explore Categories & Products'}
+            <h2
+              className={`font-display mt-3 text-3xl font-extrabold tracking-[-0.025em] text-[#102F68] sm:text-4xl ${
+                lang === 'hi' ? 'font-hindi' : ''
+              }`}
+            >
+              {t.catalogue.title}
             </h2>
+            <div className="mt-2.5">
+              <OrnamentalDivider />
+            </div>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#172033]/75 sm:text-base">
-              Browse real items photographed at Kumar Center alongside
-              clearly labelled illustrative categories. Contact us on WhatsApp
-              to confirm current availability and pricing.
+              {t.catalogue.subtitle}
             </p>
           </div>
-          <p className="rounded-xl border border-[#DCE4F0] bg-white px-4 py-2 text-xs font-semibold text-[#102F68]">
-            {categories.length} Categories · {products.length} Listings
+          <p className="rounded-xl border border-[#DCE4F0] bg-white px-4 py-2 text-xs font-semibold text-[#102F68] shadow-sm">
+            {categories.length} {t.catalogue.categoriesWord} · {products.length}{' '}
+            {t.catalogue.listingsWord}
           </p>
         </motion.div>
 
@@ -206,17 +222,17 @@ export default function ProductCatalogue({
           badge={
             <>
               <Layers className="h-3 w-3 text-[#FFC400]" />
-              Browse Departments
+              {t.catalogue.browseDeptBadge}
             </>
           }
-          title={lang === 'hi' ? 'सभी श्रेणियाँ' : 'Shop by Category'}
-          subtitle="Swipe or scroll to explore all 15 hardware & household categories."
+          title={t.catalogue.shopByCategory}
+          subtitle={t.catalogue.categorySub}
         >
           {categories.map((cat) => {
             const count = countByCategory[cat.slug] || 0
             const active = selectedCategory === cat.slug
             const src = resolveImageSrc(cat)
-            const illustrative =
+            const isSample =
               cat.isIllustrative || isIllustrativeKey(cat.imageKey, cat.imageUrl)
 
             return (
@@ -229,21 +245,25 @@ export default function ProductCatalogue({
                     .getElementById('catalogue-grid')
                     ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                 }}
-                className={`group flex w-[230px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border text-left transition-all duration-300 sm:w-[250px] ${
+                className={`group flex w-[235px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border text-left transition-all duration-300 sm:w-[255px] ${
                   active
                     ? 'border-[#FFC400] bg-[#102F68] text-white shadow-xl ring-2 ring-[#FFC400]/50'
-                    : 'border-[#DCE4F0] bg-white text-[#172033] hover:-translate-y-1 hover:border-[#102F68]/30 hover:shadow-lg'
+                    : 'border-[#DCE4F0] bg-white text-[#172033] hover:-translate-y-1 hover:border-[#FFC400]/70 hover:shadow-lg'
                 }`}
               >
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#102F68]/5">
-                  {illustrative || !src ? (
-                    <IllustrativeVisual imageKey={cat.imageKey} compact />
-                  ) : (
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F4F6FA]">
+                  {src ? (
                     <img
                       src={src}
-                      alt={cat.name}
+                      alt={localizedCatName(cat)}
                       loading="lazy"
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                  ) : (
+                    <IllustrativeVisual
+                      imageKey={cat.imageKey}
+                      compact
+                      sampleLabel={t.catalogue.sampleVisual}
                     />
                   )}
                   <span
@@ -253,18 +273,26 @@ export default function ProductCatalogue({
                         : 'bg-white/95 text-[#102F68]'
                     }`}
                   >
-                    {count} {count === 1 ? 'item' : 'items'}
+                    {count}{' '}
+                    {count === 1
+                      ? t.catalogue.itemSingular
+                      : t.catalogue.itemPlural}
                   </span>
+                  {src && isSample && (
+                    <span className="absolute bottom-1.5 left-1.5 rounded bg-white/90 px-1.5 py-0.5 text-[9px] font-semibold text-[#102F68]">
+                      {t.catalogue.sampleVisual}
+                    </span>
+                  )}
                 </div>
                 <div className="flex flex-1 flex-col p-3.5">
                   <h4
                     className={`font-display text-sm font-extrabold leading-snug ${
                       active ? 'text-white' : 'text-[#102F68]'
-                    }`}
+                    } ${lang === 'hi' ? 'font-hindi' : ''}`}
                   >
-                    {cat.name}
+                    {localizedCatName(cat)}
                   </h4>
-                  {cat.hindiName && (
+                  {lang === 'en' && cat.hindiName && (
                     <p
                       className={`font-hindi mt-0.5 text-[11px] font-medium ${
                         active ? 'text-[#FFC400]' : 'text-[#172033]/60'
@@ -292,25 +320,23 @@ export default function ProductCatalogue({
             badge={
               <>
                 <Sparkles className="h-3 w-3 text-[#FFC400]" />
-                Featured Picks
+                {t.catalogue.featuredBadge}
               </>
             }
-            title={
-              lang === 'hi'
-                ? 'मुख्य उत्पाद'
-                : 'Featured from Our Shelves'
-            }
-            subtitle="Real photographs captured inside Kumar Center, Getalsud Bazar."
+            title={t.catalogue.featuredTitle}
+            subtitle={t.catalogue.featuredSub}
           >
             {featuredProducts.map((product) => (
               <div
                 key={product.id}
-                className="w-[270px] shrink-0 snap-start sm:w-[295px]"
+                className="w-[272px] shrink-0 snap-start sm:w-[298px]"
               >
                 <ProductCard
                   product={product}
                   categoryName={categoryMap[product.categorySlug] || 'Hardware'}
                   whatsappNumber={settings.whatsappNumber}
+                  lang={lang}
+                  t={t}
                   isFavorite={favorites.includes(product.id)}
                   isInBasket={basketIds.includes(product.id)}
                   isComparing={compareIds.includes(product.id)}
@@ -318,49 +344,54 @@ export default function ProductCatalogue({
                   onToggleBasket={onToggleBasket}
                   onToggleCompare={onToggleCompare}
                   onOpenDetail={onOpenDetail}
-                  compact
                 />
               </div>
             ))}
           </CarouselRow>
         )}
 
-        {/* 3. Full Filterable Product Grid */}
+        {/* 3. Full Filterable Multi-Row Product Grid */}
         <div
           id="catalogue-grid"
           className="scroll-mt-24 rounded-3xl border border-[#DCE4F0] bg-white p-5 shadow-sm sm:p-7"
         >
           <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <h3 className="font-display text-xl font-extrabold text-[#102F68] sm:text-2xl">
-                {lang === 'hi' ? 'सभी उत्पाद देखें' : 'All Products'}
+              <h3
+                className={`font-display text-xl font-extrabold text-[#102F68] sm:text-2xl ${
+                  lang === 'hi' ? 'font-hindi' : ''
+                }`}
+              >
+                {t.catalogue.allProducts}
               </h3>
               <p className="mt-0.5 text-xs text-[#172033]/65 sm:text-sm">
-                Showing <span className="font-bold text-[#102F68]">{filteredProducts.length}</span> of {products.length} items
+                {t.catalogue.showingPrefix}{' '}
+                <span className="font-bold text-[#102F68]">
+                  {filteredProducts.length}
+                </span>{' '}
+                {t.catalogue.ofWord} {products.length} {t.catalogue.itemsWord}
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              {/* Search */}
               <div className="relative min-w-[220px] flex-1 sm:w-64 sm:flex-initial">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#102F68]/50" />
                 <input
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Filter by product or brand..."
+                  placeholder={t.catalogue.filterPlaceholder}
                   className="h-10 w-full rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] pl-9 pr-3 text-sm text-[#172033] placeholder:text-[#172033]/45 focus:border-[#102F68] focus:bg-white focus:outline-none"
                 />
               </div>
 
-              {/* Brand Select */}
               <select
                 value={selectedBrand}
                 onChange={(e) => setSelectedBrand(e.target.value)}
-                aria-label="Filter by brand"
+                aria-label={t.catalogue.allBrands}
                 className="h-10 rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] px-3 text-sm font-medium text-[#102F68] focus:border-[#102F68] focus:bg-white focus:outline-none"
               >
-                <option value="all">All Brands</option>
+                <option value="all">{t.catalogue.allBrands}</option>
                 {brands.map((b) => (
                   <option key={b.id} value={b.name}>
                     {b.name}
@@ -368,7 +399,6 @@ export default function ProductCatalogue({
                 ))}
               </select>
 
-              {/* Favorites Filter */}
               <button
                 type="button"
                 onClick={() => setShowFavoritesOnly((v) => !v)}
@@ -379,7 +409,9 @@ export default function ProductCatalogue({
                 }`}
               >
                 <Heart className={`h-3.5 w-3.5 ${showFavoritesOnly ? 'fill-current' : ''}`} />
-                <span>Saved ({favorites.length})</span>
+                <span>
+                  {t.catalogue.saved} ({favorites.length})
+                </span>
               </button>
 
               {hasActiveFilter && (
@@ -389,13 +421,12 @@ export default function ProductCatalogue({
                   className="inline-flex h-10 items-center gap-1 rounded-xl border border-[#DCE4F0] bg-white px-3 text-xs font-bold text-[#172033] hover:bg-[#F4F6FA]"
                 >
                   <X className="h-3.5 w-3.5" />
-                  Clear
+                  {t.catalogue.clear}
                 </button>
               )}
             </div>
           </div>
 
-          {/* Horizontal Category Filter Chips */}
           <div className="no-scrollbar mb-6 flex gap-2 overflow-x-auto pb-1">
             <button
               type="button"
@@ -406,7 +437,7 @@ export default function ProductCatalogue({
                   : 'border border-[#DCE4F0] bg-[#F4F6FA] text-[#172033] hover:border-[#102F68]/30'
               }`}
             >
-              All Categories
+              {t.catalogue.allCategories}
             </button>
             {categories.map((cat) => (
               <button
@@ -419,12 +450,11 @@ export default function ProductCatalogue({
                     : 'border border-[#DCE4F0] bg-[#F4F6FA] text-[#172033] hover:border-[#102F68]/30'
                 }`}
               >
-                {cat.name}
+                {localizedCatName(cat)}
               </button>
             ))}
           </div>
 
-          {/* Multi-Row Product Grid */}
           {filteredProducts.length > 0 ? (
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {filteredProducts.map((product) => (
@@ -433,6 +463,8 @@ export default function ProductCatalogue({
                   product={product}
                   categoryName={categoryMap[product.categorySlug] || 'Hardware'}
                   whatsappNumber={settings.whatsappNumber}
+                  lang={lang}
+                  t={t}
                   isFavorite={favorites.includes(product.id)}
                   isInBasket={basketIds.includes(product.id)}
                   isComparing={compareIds.includes(product.id)}
@@ -446,18 +478,17 @@ export default function ProductCatalogue({
           ) : (
             <div className="rounded-2xl border border-dashed border-[#DCE4F0] bg-[#F4F6FA] px-6 py-12 text-center">
               <p className="font-display text-lg font-bold text-[#102F68]">
-                No matching items found
+                {t.catalogue.noMatchesTitle}
               </p>
               <p className="mt-1 text-sm text-[#172033]/70">
-                Try clearing your filters or message Kumar Center directly on
-                WhatsApp to ask about any specific item.
+                {t.catalogue.noMatchesSub}
               </p>
               <button
                 type="button"
                 onClick={clearFilters}
                 className="mt-4 inline-flex h-10 items-center rounded-xl bg-[#102F68] px-5 text-xs font-bold text-[#FFC400]"
               >
-                Show All Products
+                {t.catalogue.showAllBtn}
               </button>
             </div>
           )}
@@ -469,14 +500,12 @@ export default function ProductCatalogue({
             <div className="mb-4 flex items-center gap-2 text-[#102F68]">
               <Clock className="h-4.5 w-4.5 text-[#FFC400]" />
               <h3 className="font-display text-base font-extrabold sm:text-lg">
-                Recently Viewed
+                {t.catalogue.recentlyViewed}
               </h3>
             </div>
             <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1">
               {recentProducts.map((item) => {
                 const src = resolveImageSrc(item)
-                const illus =
-                  item.isIllustrative || isIllustrativeKey(item.imageKey, item.imageUrl)
                 return (
                   <button
                     key={item.id}
@@ -485,14 +514,14 @@ export default function ProductCatalogue({
                     className="flex w-52 shrink-0 items-center gap-3 rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] p-2.5 text-left transition hover:border-[#102F68]/30 hover:bg-white"
                   >
                     <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-[#102F68]/10">
-                      {illus || !src ? (
-                        <IllustrativeVisual imageKey={item.imageKey} compact />
-                      ) : (
+                      {src ? (
                         <img
                           src={src}
                           alt={item.name}
                           className="h-full w-full object-cover"
                         />
+                      ) : (
+                        <IllustrativeVisual imageKey={item.imageKey} compact />
                       )}
                     </div>
                     <div className="min-w-0">

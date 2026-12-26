@@ -75,6 +75,17 @@ section[id] {
   background-size: 48px 48px;
 }
 
+/* Restrained subtle Indian geometric diamond-lattice texture */
+.indian-lattice {
+  background-image:
+    linear-gradient(45deg, rgba(16, 47, 104, 0.028) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(16, 47, 104, 0.028) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(255, 196, 0, 0.045) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(255, 196, 0, 0.045) 75%);
+  background-size: 44px 44px;
+  background-position: 0 0, 0 22px, 22px -22px, -22px 0;
+}
+
 /* Subtle glass surface for sticky header and badges */
 .navy-glass {
   background: rgba(16, 47, 104, 0.88);

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import BrandLoader from '../components/BrandLoader'
 import BrandsSection from '../components/BrandsSection'
 import BulkEnquirySection from '../components/BulkEnquirySection'
 import ContactSection from '../components/ContactSection'
@@ -16,7 +17,18 @@ import {
 } from '../components/ProductModals'
 import StoreInfoStrip from '../components/StoreInfoStrip'
 import { FALLBACK_SITE_DATA } from '../data/fallbackData'
+import { TRANSLATIONS } from '../i18n/translations'
 import { api } from '../lib/api'
+
+function loadLocalArray(key) {
+  try {
+    const raw = localStorage.getItem(key)
+    const parsed = raw ? JSON.parse(raw) : []
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
 
 function loadBasketEntries() {
   try {
@@ -37,19 +49,19 @@ function loadBasketEntries() {
   }
 }
 
-function loadLocalArray(key) {
+function loadInitialLang() {
   try {
-    const raw = localStorage.getItem(key)
-    const parsed = raw ? JSON.parse(raw) : []
-    return Array.isArray(parsed) ? parsed : []
+    const saved = localStorage.getItem('kc_lang')
+    return saved === 'hi' ? 'hi' : 'en'
   } catch {
-    return []
+    return 'en'
   }
 }
 
 export default function HomePage() {
   const [siteData, setSiteData] = useState(FALLBACK_SITE_DATA)
-  const [lang, setLang] = useState('en')
+  const [lang, setLang] = useState(loadInitialLang)
+  const t = TRANSLATIONS[lang] || TRANSLATIONS.en
 
   // Catalogue filter state
   const [searchQuery, setSearchQuery] = useState('')
@@ -69,7 +81,16 @@ export default function HomePage() {
   const [detailProduct, setDetailProduct] = useState(null)
   const [compareOpen, setCompareOpen] = useState(false)
 
-  // Sync live data from Express API (graceful fallback if offline)
+  // Persist language choice across refreshes (no page reload!)
+  useEffect(() => {
+    try {
+      localStorage.setItem('kc_lang', lang)
+      document.documentElement.lang = lang
+    } catch {
+      // Ignore
+    }
+  }, [lang])
+
   useEffect(() => {
     let active = true
     api
@@ -96,7 +117,7 @@ export default function HomePage() {
     try {
       localStorage.setItem('kc_favorites', JSON.stringify(favorites))
     } catch {
-      // Ignore storage quota errors
+      // Ignore
     }
   }, [favorites])
 
@@ -119,10 +140,13 @@ export default function HomePage() {
   const categoryMap = useMemo(() => {
     const map = {}
     siteData.categories.forEach((c) => {
-      map[c.slug] = c.name
+      map[c.slug] =
+        lang === 'hi'
+          ? t.categoryNames?.[c.slug] || c.hindiName || c.name
+          : c.name
     })
     return map
-  }, [siteData.categories])
+  }, [siteData.categories, lang, t])
 
   const basketIds = useMemo(() => basket.map((b) => b.id), [basket])
 
@@ -214,9 +238,12 @@ export default function HomePage() {
 
   return (
     <div className="min-h-svh bg-white text-[#172033]">
+      <BrandLoader />
+
       <Navbar
         settings={siteData.settings}
         lang={lang}
+        t={t}
         onSetLang={setLang}
         basketCount={basketItems.length}
         onOpenBasket={scrollToBulk}
@@ -228,12 +255,13 @@ export default function HomePage() {
           products={siteData.products}
           categories={siteData.categories}
           lang={lang}
+          t={t}
           onSelectProduct={handleOpenDetail}
           onJumpToCategory={jumpToCategory}
           onJumpToSearch={jumpToSearch}
         />
 
-        <StoreInfoStrip settings={siteData.settings} />
+        <StoreInfoStrip settings={siteData.settings} lang={lang} t={t} />
 
         <ProductCatalogue
           categories={siteData.categories}
@@ -241,6 +269,7 @@ export default function HomePage() {
           brands={siteData.brands}
           settings={siteData.settings}
           lang={lang}
+          t={t}
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
           selectedCategory={selectedCategory}
@@ -261,18 +290,20 @@ export default function HomePage() {
 
         <BrandsSection
           brands={siteData.brands}
-          lang={lang}
+          t={t}
           onSelectBrand={jumpToBrand}
         />
 
-        <OwnerSection settings={siteData.settings} lang={lang} />
+        <OwnerSection settings={siteData.settings} lang={lang} t={t} />
 
-        <GallerySection gallery={siteData.gallery} lang={lang} />
+        <GallerySection gallery={siteData.gallery} t={t} />
 
         <BulkEnquirySection
           settings={siteData.settings}
           categories={siteData.categories}
           basketItems={basketItems}
+          lang={lang}
+          t={t}
           onUpdateQty={handleUpdateBasketQty}
           onRemoveBasketItem={(id) =>
             setBasket((prev) => prev.filter((item) => item.id !== id))
@@ -280,14 +311,16 @@ export default function HomePage() {
           onClearBasket={() => setBasket([])}
         />
 
-        <FaqSection settings={siteData.settings} />
+        <FaqSection settings={siteData.settings} t={t} />
 
-        <ContactSection settings={siteData.settings} lang={lang} />
+        <ContactSection settings={siteData.settings} lang={lang} t={t} />
       </main>
 
       <Footer
         settings={siteData.settings}
         categories={siteData.categories}
+        lang={lang}
+        t={t}
         onSelectCategory={jumpToCategory}
       />
 
@@ -295,6 +328,7 @@ export default function HomePage() {
         whatsappNumber={siteData.settings.whatsappNumber}
         basketCount={basketItems.length}
         compareCount={compareItems.length}
+        t={t}
         onOpenBasket={scrollToBulk}
         onOpenCompare={() => setCompareOpen(true)}
       />
@@ -303,6 +337,8 @@ export default function HomePage() {
         product={detailProduct}
         categoryName={detailProduct ? categoryMap[detailProduct.categorySlug] : ''}
         whatsappNumber={siteData.settings.whatsappNumber}
+        lang={lang}
+        t={t}
         isFavorite={detailProduct ? favorites.includes(detailProduct.id) : false}
         isInBasket={detailProduct ? basketIds.includes(detailProduct.id) : false}
         onToggleFavorite={handleToggleFavorite}
@@ -315,6 +351,8 @@ export default function HomePage() {
         products={compareItems}
         categoryMap={categoryMap}
         whatsappNumber={siteData.settings.whatsappNumber}
+        lang={lang}
+        t={t}
         onRemove={(id) => setCompareIds((prev) => prev.filter((i) => i !== id))}
         onClear={() => setCompareIds([])}
         onClose={() => setCompareOpen(false)}

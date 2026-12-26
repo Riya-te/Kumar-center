@@ -18,12 +18,13 @@ import { Link } from 'react-router-dom'
 import { MEDIA_MAP } from '../data/media'
 import { buildWhatsAppLink } from '../lib/api'
 
-export default function Footer({ settings, categories, onSelectCategory }) {
+export default function Footer({ settings, categories, lang, t, onSelectCategory }) {
   const [copied, setCopied] = useState(false)
   const [qrOpen, setQrOpen] = useState(false)
   const [qrError, setQrError] = useState(false)
 
-  const shareUrl = typeof window !== 'undefined' ? window.location.origin : 'https://kumarcenter.in'
+  const shareUrl =
+    typeof window !== 'undefined' ? window.location.origin : 'https://kumarcenter.in'
   const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=10&color=102F68&bgcolor=FFFFFF&data=${encodeURIComponent(shareUrl)}`
 
   const waUrl = buildWhatsAppLink(
@@ -37,7 +38,7 @@ export default function Footer({ settings, categories, onSelectCategory }) {
       setCopied(true)
       setTimeout(() => setCopied(false), 2200)
     } catch {
-      // Ignore clipboard failure
+      // Ignore
     }
   }
 
@@ -53,7 +54,7 @@ export default function Footer({ settings, categories, onSelectCategory }) {
         await handleCopy()
       }
     } catch {
-      // User dismissed share sheet
+      // Dismissed
     }
   }
 
@@ -64,7 +65,7 @@ export default function Footer({ settings, categories, onSelectCategory }) {
 
         <div className="mx-auto w-full max-w-7xl px-4 pb-10 pt-14 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12">
-            {/* Brand Column */}
+            {/* Brand */}
             <div className="lg:col-span-4">
               <div className="flex items-center gap-3.5">
                 <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white p-0.5 shadow-lg ring-2 ring-[#FFC400]">
@@ -82,53 +83,50 @@ export default function Footer({ settings, categories, onSelectCategory }) {
                     {settings.hindiName}
                   </p>
                   <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#DCE4F0]/75">
-                    {settings.tagline}
+                    {t.hero.tagline}
                   </p>
                 </div>
               </div>
 
               <p className="font-hindi mt-3 text-sm font-medium text-[#FFC400]/90">
-                {settings.hindiBanner || 'वर्षों का विश्वास, आपकी सेवा में।'}
+                {t.hero.hindiLine}
               </p>
 
-              <p className="mt-2.5 text-sm leading-relaxed text-[#DCE4F0]/80">
-                Your local destination for hardware, electrical, plumbing,
-                paints, household essentials, seeds, pesticides, and
-                construction supplies in Getalsud Bazar.
+              <p className={`mt-2.5 text-sm leading-relaxed text-[#DCE4F0]/80 ${lang === 'hi' ? 'font-hindi' : ''}`}>
+                {t.footer.desc}
               </p>
 
-              {/* Payments Accepted */}
               <div className="mt-5 flex flex-wrap gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/8 px-3 py-1.5 text-xs font-semibold text-white">
                   <Banknote className="h-3.5 w-3.5 text-[#FFC400]" />
-                  Cash at Shop
+                  {t.footer.cashAccepted}
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/8 px-3 py-1.5 text-xs font-semibold text-white">
                   <Smartphone className="h-3.5 w-3.5 text-[#FFC400]" />
-                  UPI / Digital
+                  {t.footer.upiAccepted}
                 </span>
               </div>
             </div>
 
-            {/* Navigation */}
+            {/* Quick Links */}
             <div className="lg:col-span-2">
               <h3 className="font-display text-sm font-bold uppercase tracking-wider text-[#FFC400]">
-                Quick Links
+                {t.footer.quickLinks}
               </h3>
               <ul className="mt-4 space-y-2.5 text-sm">
                 {[
-                  { label: 'Home', href: '#home' },
-                  { label: 'Products', href: '#products' },
-                  { label: 'Brands', href: '#brands' },
-                  { label: 'Our Story', href: '#founder' },
-                  { label: 'Shop Gallery', href: '#gallery' },
-                  { label: 'Bulk Enquiries', href: '#bulk' },
-                  { label: 'Contact Us', href: '#contact' },
+                  { label: t.nav.home, href: '#home' },
+                  { label: t.nav.products, href: '#products' },
+                  { label: t.nav.brands, href: '#brands' },
+                  { label: t.nav.founder, href: '#founder' },
+                  { label: t.nav.gallery, href: '#gallery' },
+                  { label: t.nav.bulk, href: '#bulk' },
+                  { label: t.nav.contact, href: '#contact' },
                 ].map((link) => (
-                  <li key={link.label}>
+                  <li key={link.href}>
                     <a
                       href={link.href}
-                      className="text-[#DCE4F0]/85 transition hover:text-[#FFC400]"
+                      className={`text-[#DCE4F0]/85 transition hover:text-[#FFC400] ${lang === 'hi' ? 'font-hindi' : ''}`}
                     >
                       {link.label}
                     </a>
@@ -137,10 +135,10 @@ export default function Footer({ settings, categories, onSelectCategory }) {
               </ul>
             </div>
 
-            {/* Product Categories */}
+            {/* Categories */}
             <div className="lg:col-span-3">
               <h3 className="font-display text-sm font-bold uppercase tracking-wider text-[#FFC400]">
-                Categories
+                {t.footer.categories}
               </h3>
               <ul className="mt-4 space-y-2 text-sm">
                 {categories.slice(0, 7).map((cat) => (
@@ -148,19 +146,21 @@ export default function Footer({ settings, categories, onSelectCategory }) {
                     <button
                       type="button"
                       onClick={() => onSelectCategory?.(cat.slug)}
-                      className="text-left text-[#DCE4F0]/85 transition hover:text-[#FFC400]"
+                      className={`text-left text-[#DCE4F0]/85 transition hover:text-[#FFC400] ${lang === 'hi' ? 'font-hindi' : ''}`}
                     >
-                      {cat.name}
+                      {lang === 'hi'
+                        ? t.categoryNames?.[cat.slug] || cat.hindiName || cat.name
+                        : cat.name}
                     </button>
                   </li>
                 ))}
               </ul>
             </div>
 
-            {/* Contact Details */}
+            {/* Store Info */}
             <div className="lg:col-span-3">
               <h3 className="font-display text-sm font-bold uppercase tracking-wider text-[#FFC400]">
-                Store Info
+                {t.footer.storeInfo}
               </h3>
               <div className="mt-4 space-y-3 text-sm">
                 <p className="flex items-start gap-2.5 text-[#DCE4F0]/90">
@@ -185,7 +185,7 @@ export default function Footer({ settings, categories, onSelectCategory }) {
                 )}
                 <p className="flex items-center gap-2.5 text-[#DCE4F0]/90">
                   <Clock className="h-4 w-4 shrink-0 text-[#FFC400]" />
-                  <span>Every day: 7:00 AM – 8:00 PM</span>
+                  <span>{t.footer.dailyHours}</span>
                 </p>
               </div>
 
@@ -197,7 +197,7 @@ export default function Footer({ settings, categories, onSelectCategory }) {
                   className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#FFC400] px-4 text-xs font-bold text-[#102F68] transition hover:bg-[#FFD02C]"
                 >
                   <MessageCircle className="h-4 w-4" />
-                  <span>WhatsApp</span>
+                  <span>{t.nav.whatsapp}</span>
                 </a>
                 <button
                   type="button"
@@ -208,7 +208,7 @@ export default function Footer({ settings, categories, onSelectCategory }) {
                   className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/20 bg-white/8 px-3 text-xs font-semibold text-white transition hover:border-[#FFC400]"
                 >
                   <QrCode className="h-3.5 w-3.5 text-[#FFC400]" />
-                  <span>QR Code</span>
+                  <span>{t.footer.qrBtn}</span>
                 </button>
                 <button
                   type="button"
@@ -216,31 +216,28 @@ export default function Footer({ settings, categories, onSelectCategory }) {
                   className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/20 bg-white/8 px-3 text-xs font-semibold text-white transition hover:border-[#FFC400]"
                 >
                   <Share2 className="h-3.5 w-3.5 text-[#FFC400]" />
-                  <span>{copied ? 'Copied!' : 'Share'}</span>
+                  <span>{copied ? t.footer.copiedBtn : t.footer.shareBtn}</span>
                 </button>
               </div>
             </div>
           </div>
 
-          {/* Bottom Copyright & Admin Portal Link */}
           <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-white/12 pt-6 text-xs text-[#DCE4F0]/75 sm:flex-row sm:items-center">
             <p>
               © {new Date().getFullYear()} {settings.businessName} (
-              {settings.hindiName}). All rights reserved. Proprietor:{' '}
-              {settings.ownerName}.
+              {settings.hindiName}). {t.footer.rights} {settings.ownerName}.
             </p>
             <Link
               to="/admin"
               className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-3 py-1.5 text-[11px] font-semibold text-[#DCE4F0] transition hover:border-[#FFC400] hover:text-[#FFC400]"
             >
               <Lock className="h-3 w-3" />
-              <span>Owner Admin</span>
+              <span>{t.footer.adminBtn}</span>
             </Link>
           </div>
         </div>
       </footer>
 
-      {/* Website Share QR Code Modal */}
       <AnimatePresence>
         {qrOpen && (
           <motion.div
@@ -275,11 +272,9 @@ export default function Footer({ settings, categories, onSelectCategory }) {
                 className="mx-auto h-12 w-12 rounded-full ring-2 ring-[#FFC400]"
               />
               <h3 className="font-display mt-3 text-lg font-extrabold text-[#102F68]">
-                Share {settings.businessName}
+                {t.footer.qrTitle} {settings.businessName}
               </h3>
-              <p className="mt-1 text-xs text-[#172033]/70">
-                Scan this QR code to open the website on any mobile phone.
-              </p>
+              <p className="mt-1 text-xs text-[#172033]/70">{t.footer.qrSub}</p>
 
               <div className="mx-auto mt-4 flex h-56 w-56 items-center justify-center rounded-2xl border border-[#DCE4F0] bg-[#F4F6FA] p-3">
                 {!qrError ? (
@@ -292,7 +287,7 @@ export default function Footer({ settings, categories, onSelectCategory }) {
                 ) : (
                   <div className="px-3 text-xs text-[#172033]/75">
                     <QrCode className="mx-auto mb-2 h-10 w-10 text-[#102F68]/40" />
-                    <p>QR preview requires internet access. Copy the link below to share.</p>
+                    <p>{t.footer.qrOffline}</p>
                   </div>
                 )}
               </div>
@@ -307,7 +302,7 @@ export default function Footer({ settings, categories, onSelectCategory }) {
                   className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-[#102F68] px-3 text-[11px] font-bold text-[#FFC400]"
                 >
                   <Copy className="h-3 w-3" />
-                  {copied ? 'Copied!' : 'Copy'}
+                  {copied ? t.footer.copiedBtn : t.footer.copyBtn}
                 </button>
               </div>
             </motion.div>

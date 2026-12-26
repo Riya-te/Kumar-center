@@ -13,8 +13,9 @@ import {
 import { useEffect, useState } from 'react'
 import { api, buildMapsUrl, buildWhatsAppLink } from '../lib/api'
 import { getShopOpenStatus } from '../lib/hours'
+import OrnamentalDivider from './OrnamentalDivider'
 
-export default function ContactSection({ settings, lang }) {
+export default function ContactSection({ settings, lang, t }) {
   const [status, setStatus] = useState(() =>
     getShopOpenStatus(settings.openHour, settings.closeHour),
   )
@@ -24,7 +25,7 @@ export default function ContactSection({ settings, lang }) {
     email: '',
     enquiryType: 'general',
     message: '',
-    website: '', // honeypot
+    website: '',
   })
   const [submitting, setSubmitting] = useState(false)
   const [feedback, setFeedback] = useState(null)
@@ -74,21 +75,21 @@ export default function ContactSection({ settings, lang }) {
         <div className="mb-10 max-w-2xl">
           <p className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE4F0] bg-[#F4F6FA] px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#102F68]">
             <MapPin className="h-3.5 w-3.5 text-[#FFC400]" />
-            <span>{lang === 'hi' ? 'संपर्क और पता' : 'Visit or Message Us'}</span>
+            <span>{t.contact.badge}</span>
           </p>
-          <h2 className="font-display mt-3 text-3xl font-extrabold tracking-[-0.025em] text-[#102F68] sm:text-4xl">
-            {lang === 'hi' ? 'कुमार सेंटर से जुड़ें' : 'Contact & Location'}
+          <h2 className={`font-display mt-3 text-3xl font-extrabold tracking-[-0.025em] text-[#102F68] sm:text-4xl ${lang === 'hi' ? 'font-hindi' : ''}`}>
+            {t.contact.title}
           </h2>
+          <div className="mt-2.5">
+            <OrnamentalDivider />
+          </div>
           <p className="mt-2 text-sm leading-relaxed text-[#172033]/75 sm:text-base">
-            Visit us in Getalsud Bazar or reach out on phone/WhatsApp for quick
-            product availability checks.
+            {t.contact.subtitle}
           </p>
         </div>
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          {/* Left Cards */}
           <div className="space-y-4 lg:col-span-5">
-            {/* Address & Directions */}
             <div className="rounded-2xl border border-[#DCE4F0] bg-[#F4F6FA] p-5">
               <div className="flex items-start gap-3.5">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#102F68] text-[#FFC400]">
@@ -96,7 +97,7 @@ export default function ContactSection({ settings, lang }) {
                 </span>
                 <div>
                   <h3 className="font-display text-sm font-extrabold text-[#102F68]">
-                    Shop Address
+                    {t.contact.addressTitle}
                   </h3>
                   <p className="mt-1 text-sm leading-relaxed text-[#172033]/85">
                     {settings.address}
@@ -107,14 +108,13 @@ export default function ContactSection({ settings, lang }) {
                     rel="noopener noreferrer"
                     className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-[#102F68] shadow-sm transition hover:bg-[#FFC400]"
                   >
-                    <span>Google Maps Directions</span>
+                    <span>{t.contact.directionsBtn}</span>
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 </div>
               </div>
             </div>
 
-            {/* Phone, WhatsApp & Email */}
             <div className="rounded-2xl border border-[#DCE4F0] bg-[#F4F6FA] p-5">
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-3">
@@ -124,7 +124,7 @@ export default function ContactSection({ settings, lang }) {
                     </span>
                     <div>
                       <p className="text-[11px] font-bold uppercase tracking-wider text-[#102F68]/65">
-                        Phone / WhatsApp
+                        {t.contact.phoneLabel}
                       </p>
                       <a
                         href={`tel:+91${settings.phone}`}
@@ -141,36 +141,29 @@ export default function ContactSection({ settings, lang }) {
                     className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#FFC400] px-3.5 text-xs font-bold text-[#102F68] transition hover:bg-[#FFD02C]"
                   >
                     <MessageCircle className="h-4 w-4" />
-                    <span>Chat</span>
+                    <span>{t.contact.chatBtn}</span>
                   </a>
                 </div>
 
                 <div className="flex items-center gap-3 border-t border-[#DCE4F0] pt-3.5">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#102F68] border border-[#DCE4F0]">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DCE4F0] bg-white text-[#102F68]">
                     <Mail className="h-4.5 w-4.5" />
                   </span>
                   <div className="min-w-0">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-[#102F68]/65">
-                      Email Address
+                      {t.contact.emailLabel}
                     </p>
-                    {settings.email ? (
-                      <a
-                        href={`mailto:${settings.email}`}
-                        className="block truncate text-sm font-bold text-[#102F68] hover:underline"
-                      >
-                        {settings.email}
-                      </a>
-                    ) : (
-                      <p className="truncate text-sm font-medium text-[#172033]/80">
-                        Editable placeholder — to be confirmed by owner
-                      </p>
-                    )}
+                    <a
+                      href={`mailto:${settings.email}`}
+                      className="block truncate text-sm font-bold text-[#102F68] hover:underline"
+                    >
+                      {settings.email}
+                    </a>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Opening Hours (Live Asia/Kolkata) */}
             <div className="rounded-2xl border border-[#DCE4F0] bg-[#F4F6FA] p-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
@@ -179,13 +172,13 @@ export default function ContactSection({ settings, lang }) {
                   </span>
                   <div>
                     <h3 className="font-display text-sm font-extrabold text-[#102F68]">
-                      Opening Hours
+                      {t.contact.hoursTitle}
                     </h3>
                     <p className="mt-1 text-sm font-semibold text-[#172033]">
-                      Monday – Sunday
+                      {t.contact.hoursDays}
                     </p>
                     <p className="text-sm text-[#172033]/80">
-                      7:00 AM – 8:00 PM (IST)
+                      {t.contact.hoursTime}
                     </p>
                   </div>
                 </div>
@@ -196,37 +189,34 @@ export default function ContactSection({ settings, lang }) {
                       : 'bg-amber-100 text-amber-800'
                   }`}
                 >
-                  {status.label}
+                  {status.isOpen ? t.hero.openNow : t.hero.closedNow}
                 </span>
               </div>
             </div>
 
-            {/* Payment Accepted at Shop */}
             <div className="rounded-2xl border border-[#DCE4F0] bg-[#102F68] p-5 text-white">
               <p className="text-[11px] font-bold uppercase tracking-wider text-[#FFC400]">
-                In-Store Payments
+                {t.contact.payBadge}
               </p>
-              <h3 className="font-display mt-1 text-base font-extrabold">
-                Cash &amp; Digital Payments Accepted
+              <h3 className={`font-display mt-1 text-base font-extrabold ${lang === 'hi' ? 'font-hindi' : ''}`}>
+                {t.contact.payHeading}
               </h3>
               <div className="mt-3 flex flex-wrap gap-2.5">
                 <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold">
                   <Banknote className="h-4 w-4 text-[#FFC400]" />
-                  Cash at Shop
+                  {t.contact.cashShop}
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold">
                   <Smartphone className="h-4 w-4 text-[#FFC400]" />
-                  UPI &amp; Digital Payments
+                  {t.contact.upiShop}
                 </span>
               </div>
               <p className="mt-2.5 text-[11px] text-[#DCE4F0]/80">
-                Payments are accepted only in person at Kumar Center. This
-                website does not process online checkout.
+                {t.contact.payNote}
               </p>
             </div>
           </div>
 
-          {/* Right Contact Form */}
           <div className="lg:col-span-7">
             <form
               onSubmit={handleSubmit}
@@ -242,44 +232,43 @@ export default function ContactSection({ settings, lang }) {
                 className="hidden"
               />
 
-              <h3 className="font-display text-xl font-extrabold text-[#102F68]">
-                Send Us a Message
+              <h3 className={`font-display text-xl font-extrabold text-[#102F68] ${lang === 'hi' ? 'font-hindi' : ''}`}>
+                {t.contact.formTitle}
               </h3>
               <p className="mt-1 text-sm text-[#172033]/70">
-                Your message is saved directly to the Kumar Center dashboard for
-                follow-up.
+                {t.contact.formSub}
               </p>
 
               <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-bold text-[#102F68]">
-                    Your Name *
+                    {t.contact.nameLabel}
                   </label>
                   <input
                     required
                     type="text"
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    placeholder="Enter your name"
+                    placeholder={t.contact.namePlaceholder}
                     className="h-11 w-full rounded-xl border border-[#DCE4F0] bg-white px-3.5 text-sm focus:border-[#102F68] focus:outline-none"
                   />
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-bold text-[#102F68]">
-                    Phone Number *
+                    {t.contact.phoneInputLabel}
                   </label>
                   <input
                     required
                     type="tel"
                     value={form.phone}
                     onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                    placeholder="Mobile / WhatsApp number"
+                    placeholder={t.contact.phonePlaceholder}
                     className="h-11 w-full rounded-xl border border-[#DCE4F0] bg-white px-3.5 text-sm focus:border-[#102F68] focus:outline-none"
                   />
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-bold text-[#102F68]">
-                    Email (Optional)
+                    {t.contact.emailInputLabel}
                   </label>
                   <input
                     type="email"
@@ -291,7 +280,7 @@ export default function ContactSection({ settings, lang }) {
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-bold text-[#102F68]">
-                    Enquiry Type
+                    {t.contact.typeLabel}
                   </label>
                   <select
                     value={form.enquiryType}
@@ -300,23 +289,23 @@ export default function ContactSection({ settings, lang }) {
                     }
                     className="h-11 w-full rounded-xl border border-[#DCE4F0] bg-white px-3.5 text-sm font-medium text-[#172033] focus:border-[#102F68] focus:outline-none"
                   >
-                    <option value="general">General Enquiry</option>
-                    <option value="product">Product Availability</option>
-                    <option value="bulk">Bulk / Project Requirement</option>
+                    <option value="general">{t.contact.typeGeneral}</option>
+                    <option value="product">{t.contact.typeProduct}</option>
+                    <option value="bulk">{t.contact.typeBulk}</option>
                   </select>
                 </div>
               </div>
 
               <div className="mt-4">
                 <label className="mb-1 block text-xs font-bold text-[#102F68]">
-                  Message *
+                  {t.contact.msgLabel}
                 </label>
                 <textarea
                   required
                   rows={4}
                   value={form.message}
                   onChange={(e) => setForm({ ...form, message: e.target.value })}
-                  placeholder="How can we help you today?"
+                  placeholder={t.contact.msgPlaceholder}
                   className="w-full rounded-xl border border-[#DCE4F0] bg-white p-3.5 text-sm focus:border-[#102F68] focus:outline-none"
                 />
               </div>
@@ -343,7 +332,9 @@ export default function ContactSection({ settings, lang }) {
                   className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#102F68] px-6 text-sm font-bold text-[#FFC400] shadow-md transition hover:bg-[#1A428A] disabled:opacity-60"
                 >
                   <Send className="h-4 w-4" />
-                  <span>{submitting ? 'Sending...' : 'Send Enquiry'}</span>
+                  <span>
+                    {submitting ? t.contact.sendingBtn : t.contact.submitBtn}
+                  </span>
                 </button>
                 <a
                   href={waUrl}
@@ -352,7 +343,7 @@ export default function ContactSection({ settings, lang }) {
                   className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#FFC400] px-5 text-sm font-bold text-[#102F68] transition hover:bg-[#FFD02C]"
                 >
                   <MessageCircle className="h-4 w-4" />
-                  <span>WhatsApp Us</span>
+                  <span>{t.contact.waUsBtn}</span>
                 </a>
               </div>
             </form>

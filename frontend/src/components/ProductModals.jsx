@@ -13,16 +13,12 @@ import { isIllustrativeKey, resolveImageSrc } from '../data/media'
 import { buildWhatsAppLink } from '../lib/api'
 import IllustrativeVisual from './IllustrativeVisual'
 
-const AVAIL_LABEL = {
-  in_stock: { label: 'In Stock', cls: 'bg-emerald-100 text-emerald-800' },
-  confirm: { label: 'Confirm Availability', cls: 'bg-[#FFF8DC] text-[#7A5900]' },
-  out_of_stock: { label: 'Currently Unavailable', cls: 'bg-slate-200 text-slate-700' },
-}
-
 export function ProductDetailModal({
   product,
   categoryName,
   whatsappNumber,
+  lang,
+  t,
   isFavorite,
   isInBasket,
   onToggleFavorite,
@@ -37,6 +33,19 @@ export function ProductDetailModal({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [product, onClose])
+
+  const availMap = {
+    in_stock: { label: t.catalogue.inStock, cls: 'bg-emerald-100 text-emerald-800' },
+    confirm: { label: t.catalogue.confirmAvailability, cls: 'bg-[#FFF8DC] text-[#7A5900]' },
+    out_of_stock: { label: t.catalogue.unavailable, cls: 'bg-slate-200 text-slate-700' },
+  }
+
+  const imgSrc = product ? resolveImageSrc(product) : null
+  const localizedDesc = product
+    ? lang === 'hi' && t.productDescriptions?.[product.id]
+      ? t.productDescriptions[product.id]
+      : product.description
+    : ''
 
   return (
     <AnimatePresence>
@@ -67,17 +76,23 @@ export function ProductDetailModal({
               <X className="h-4.5 w-4.5" />
             </button>
 
-            <div className="aspect-[4/3] bg-[#F4F6FA] md:aspect-auto md:min-h-[340px]">
-              {product.isIllustrative ||
-              isIllustrativeKey(product.imageKey, product.imageUrl) ||
-              !resolveImageSrc(product) ? (
-                <IllustrativeVisual imageKey={product.imageKey} />
-              ) : (
+            <div className="relative aspect-[4/3] bg-[#F4F6FA] md:aspect-auto md:min-h-[340px]">
+              {imgSrc ? (
                 <img
-                  src={resolveImageSrc(product)}
+                  src={imgSrc}
                   alt={product.name}
                   className="h-full w-full object-cover"
                 />
+              ) : (
+                <IllustrativeVisual
+                  imageKey={product.imageKey}
+                  sampleLabel={t.catalogue.sampleVisual}
+                />
+              )}
+              {imgSrc && (product.isIllustrative || isIllustrativeKey(product.imageKey, product.imageUrl)) && (
+                <span className="absolute bottom-2.5 left-2.5 rounded-md bg-white/92 px-2 py-0.5 text-[10px] font-semibold text-[#102F68] shadow">
+                  {t.catalogue.sampleVisual}
+                </span>
               )}
             </div>
 
@@ -96,10 +111,10 @@ export function ProductDetailModal({
                 <div className="mt-2.5 flex flex-wrap items-center gap-2">
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                      (AVAIL_LABEL[product.availability] || AVAIL_LABEL.confirm).cls
+                      (availMap[product.availability] || availMap.confirm).cls
                     }`}
                   >
-                    {(AVAIL_LABEL[product.availability] || AVAIL_LABEL.confirm).label}
+                    {(availMap[product.availability] || availMap.confirm).label}
                   </span>
                   {product.brand && (
                     <span className="rounded-full bg-[#F4F6FA] px-2.5 py-0.5 text-[11px] font-bold text-[#102F68]">
@@ -108,14 +123,14 @@ export function ProductDetailModal({
                   )}
                 </div>
 
-                <p className="mt-4 text-sm leading-relaxed text-[#172033]/80">
-                  {product.description}
+                <p className={`mt-4 text-sm leading-relaxed text-[#172033]/80 ${lang === 'hi' ? 'font-hindi' : ''}`}>
+                  {localizedDesc}
                 </p>
 
                 {product.specifications && (
                   <div className="mt-4 rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] p-3">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-[#102F68]/65">
-                      Specifications
+                      {t.catalogue.specsLabel}
                     </p>
                     <p className="mt-1 whitespace-pre-line text-xs text-[#172033]">
                       {product.specifications}
@@ -124,8 +139,7 @@ export function ProductDetailModal({
                 )}
 
                 <p className="mt-4 text-[11px] text-[#172033]/60">
-                  Prices and exact stock are confirmed at the shop counter or on
-                  WhatsApp.
+                  {t.catalogue.priceNote}
                 </p>
               </div>
 
@@ -142,7 +156,7 @@ export function ProductDetailModal({
                   className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#FFC400] px-4 text-sm font-bold text-[#102F68] transition hover:bg-[#FFD02C]"
                 >
                   <MessageCircle className="h-4 w-4" />
-                  <span>Enquire on WhatsApp</span>
+                  <span>{t.catalogue.enquireWhatsapp}</span>
                 </a>
 
                 <div className="grid grid-cols-2 gap-2">
@@ -158,12 +172,12 @@ export function ProductDetailModal({
                     {isInBasket ? (
                       <>
                         <Check className="h-3.5 w-3.5 text-[#FFC400]" />
-                        <span>In Bulk List</span>
+                        <span>{t.catalogue.inBulkList}</span>
                       </>
                     ) : (
                       <>
                         <ClipboardPlus className="h-3.5 w-3.5" />
-                        <span>Bulk List</span>
+                        <span>{t.catalogue.bulkListBtn}</span>
                       </>
                     )}
                   </button>
@@ -179,7 +193,7 @@ export function ProductDetailModal({
                     <Heart
                       className={`h-3.5 w-3.5 ${isFavorite ? 'fill-[#FFC400] text-[#FFC400]' : ''}`}
                     />
-                    <span>{isFavorite ? 'Saved' : 'Save'}</span>
+                    <span>{isFavorite ? t.catalogue.savedBtn : t.catalogue.saveBtn}</span>
                   </button>
                 </div>
               </div>
@@ -196,10 +210,18 @@ export function CompareModal({
   products,
   categoryMap,
   whatsappNumber,
+  lang,
+  t,
   onRemove,
   onClear,
   onClose,
 }) {
+  const availMap = {
+    in_stock: t.catalogue.inStock,
+    confirm: t.catalogue.confirmAvailability,
+    out_of_stock: t.catalogue.unavailable,
+  }
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -221,7 +243,7 @@ export function CompareModal({
               <div className="flex items-center gap-2">
                 <Scale className="h-5 w-5 text-[#FFC400]" />
                 <h3 className="font-display text-base font-extrabold">
-                  Compare Products ({products.length}/3)
+                  {t.catalogue.compareTitle} ({products.length}/3)
                 </h3>
               </div>
               <div className="flex items-center gap-2">
@@ -231,7 +253,7 @@ export function CompareModal({
                     onClick={onClear}
                     className="rounded-lg bg-white/10 px-3 py-1 text-xs font-semibold hover:bg-white/20"
                   >
-                    Clear All
+                    {t.catalogue.clearAll}
                   </button>
                 )}
                 <button
@@ -248,8 +270,7 @@ export function CompareModal({
             <div className="overflow-x-auto p-5">
               {products.length === 0 ? (
                 <p className="py-8 text-center text-sm text-[#172033]/70">
-                  Tap the compare icon on up to 3 product cards to compare them
-                  side by side.
+                  {t.catalogue.compareEmpty}
                 </p>
               ) : (
                 <div className="grid min-w-[540px] grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
@@ -275,15 +296,17 @@ export function CompareModal({
                         {p.name}
                       </h4>
                       <p className="mt-2 text-xs text-[#172033]/80">
-                        <span className="font-bold">Brand:</span>{' '}
-                        {p.brand || 'Ask at counter'}
+                        <span className="font-bold">{t.catalogue.brandLabel}:</span>{' '}
+                        {p.brand || t.catalogue.askCounter}
                       </p>
                       <p className="mt-1 text-xs text-[#172033]/80">
-                        <span className="font-bold">Status:</span>{' '}
-                        {(AVAIL_LABEL[p.availability] || AVAIL_LABEL.confirm).label}
+                        <span className="font-bold">{t.catalogue.statusLabel}:</span>{' '}
+                        {availMap[p.availability] || t.catalogue.confirmAvailability}
                       </p>
-                      <p className="mt-2 flex-1 text-xs leading-relaxed text-[#172033]/75">
-                        {p.description}
+                      <p className={`mt-2 flex-1 text-xs leading-relaxed text-[#172033]/75 ${lang === 'hi' ? 'font-hindi' : ''}`}>
+                        {lang === 'hi' && t.productDescriptions?.[p.id]
+                          ? t.productDescriptions[p.id]
+                          : p.description}
                       </p>
                       <a
                         href={buildWhatsAppLink(
@@ -295,7 +318,7 @@ export function CompareModal({
                         className="mt-4 inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-[#FFC400] text-xs font-bold text-[#102F68]"
                       >
                         <MessageCircle className="h-3.5 w-3.5" />
-                        <span>Enquire</span>
+                        <span>{t.catalogue.enquireShort}</span>
                       </a>
                     </div>
                   ))}
@@ -313,6 +336,7 @@ export function FloatingActions({
   whatsappNumber,
   basketCount,
   compareCount,
+  t,
   onOpenBasket,
   onOpenCompare,
 }) {
@@ -330,7 +354,9 @@ export function FloatingActions({
           className="inline-flex h-11 items-center gap-2 rounded-full border border-[#DCE4F0] bg-white px-4 text-xs font-bold text-[#102F68] shadow-xl transition hover:-translate-y-0.5"
         >
           <Scale className="h-4 w-4 text-[#102F68]" />
-          <span>Compare ({compareCount})</span>
+          <span>
+            {t.catalogue.compareFloating} ({compareCount})
+          </span>
         </button>
       )}
 
@@ -341,7 +367,9 @@ export function FloatingActions({
           className="inline-flex h-11 items-center gap-2 rounded-full border border-[#FFC400]/60 bg-[#102F68] px-4 text-xs font-bold text-white shadow-xl transition hover:-translate-y-0.5"
         >
           <ClipboardList className="h-4 w-4 text-[#FFC400]" />
-          <span>Bulk List ({basketCount})</span>
+          <span>
+            {t.catalogue.bulkFloating} ({basketCount})
+          </span>
         </button>
       )}
 
@@ -349,11 +377,11 @@ export function FloatingActions({
         href={waUrl}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Enquire on WhatsApp"
+        aria-label={t.catalogue.enquireWhatsapp}
         className="inline-flex h-13 items-center gap-2 rounded-full bg-[#FFC400] px-5 text-sm font-extrabold text-[#102F68] shadow-[0_14px_30px_-8px_rgba(16,47,104,0.45)] ring-2 ring-white transition hover:-translate-y-0.5 hover:bg-[#FFD02C]"
       >
         <MessageCircle className="h-5 w-5 shrink-0" />
-        <span className="hidden sm:inline">WhatsApp</span>
+        <span className="hidden sm:inline">{t.nav.whatsapp}</span>
       </a>
     </div>
   )

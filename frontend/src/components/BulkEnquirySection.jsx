@@ -9,11 +9,14 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { api, buildWhatsAppLink } from '../lib/api'
+import OrnamentalDivider from './OrnamentalDivider'
 
 export default function BulkEnquirySection({
   settings,
   categories,
   basketItems,
+  lang,
+  t,
   onUpdateQty,
   onRemoveBasketItem,
   onClearBasket,
@@ -25,7 +28,7 @@ export default function BulkEnquirySection({
     quantity: '',
     message: '',
     preferredContact: 'whatsapp',
-    website: '', // honeypot
+    website: '',
   })
   const [manualCategory, setManualCategory] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -75,9 +78,7 @@ export default function BulkEnquirySection({
     `Hello ${settings.businessName}, I have a Bulk & Project Enquiry:`,
     form.name ? `Name: ${form.name}` : '',
     form.phone ? `Phone: ${form.phone}` : '',
-    productOrCategoryValue
-      ? `Items / Category: ${productOrCategoryValue}`
-      : '',
+    productOrCategoryValue ? `Items / Category: ${productOrCategoryValue}` : '',
     form.quantity ? `Estimated Quantity: ${form.quantity}` : '',
     form.message ? `Project Details: ${form.message}` : '',
   ]
@@ -101,28 +102,28 @@ export default function BulkEnquirySection({
       />
 
       <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-1 gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
-        {/* Left Info + Selected Basket */}
         <div className="lg:col-span-5">
           <p className="inline-flex items-center gap-1.5 rounded-full border border-[#FFC400]/40 bg-[#FFC400]/12 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#FFC400]">
             <ClipboardList className="h-3.5 w-3.5" />
-            <span>Home Construction &amp; Repair</span>
+            <span>{t.bulk.badge}</span>
           </p>
 
-          <h2 className="font-display mt-3 text-3xl font-extrabold tracking-[-0.025em] text-white sm:text-4xl">
-            Bulk &amp; Project Enquiries
+          <h2 className={`font-display mt-3 text-3xl font-extrabold tracking-[-0.025em] text-white sm:text-4xl ${lang === 'hi' ? 'font-hindi' : ''}`}>
+            {t.bulk.title}
           </h2>
+          <div className="mt-2.5">
+            <OrnamentalDivider light />
+          </div>
 
-          <p className="mt-3 text-sm leading-relaxed text-[#DCE4F0] sm:text-base">
-            For bulk quantities and project requirements, contact Kumar Center
-            for availability and pricing. Add products from our catalogue or
-            send your requirement directly below.
+          <p className={`mt-3 text-sm leading-relaxed text-[#DCE4F0] sm:text-base ${lang === 'hi' ? 'font-hindi' : ''}`}>
+            {t.bulk.subtitle}
           </p>
 
-          {/* Active Bulk Enquiry Basket */}
+          {/* Active Basket */}
           <div className="mt-6 rounded-2xl border border-white/15 bg-white/[0.07] p-4 backdrop-blur-sm">
             <div className="flex items-center justify-between gap-2">
               <h3 className="font-display text-sm font-bold text-[#FFC400]">
-                Your Enquiry Basket ({basketItems.length})
+                {t.bulk.basketTitle} ({basketItems.length})
               </h3>
               {basketItems.length > 0 && (
                 <button
@@ -130,15 +131,14 @@ export default function BulkEnquirySection({
                   onClick={onClearBasket}
                   className="text-xs font-medium text-[#DCE4F0] underline-offset-2 hover:text-white hover:underline"
                 >
-                  Clear all
+                  {t.bulk.clearAll}
                 </button>
               )}
             </div>
 
             {basketItems.length === 0 ? (
               <p className="mt-2 text-xs leading-relaxed text-[#DCE4F0]/80">
-                Tip: Click &ldquo;Bulk List&rdquo; on any product card to add
-                multiple items here before sending your quotation request.
+                {t.bulk.basketTip}
               </p>
             ) : (
               <ul className="mt-3 space-y-2">
@@ -200,17 +200,15 @@ export default function BulkEnquirySection({
             className="mt-5 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#FFC400] px-6 text-sm font-bold text-[#102F68] shadow-lg transition hover:bg-[#FFD02C] sm:w-auto"
           >
             <MessageCircle className="h-4.5 w-4.5" />
-            <span>Send Directly on WhatsApp</span>
+            <span>{t.bulk.sendWhatsappBtn}</span>
           </a>
         </div>
 
-        {/* Right Form */}
         <div className="lg:col-span-7">
           <form
             onSubmit={handleSubmit}
             className="rounded-3xl border border-white/20 bg-white p-5 text-[#172033] shadow-2xl sm:p-7"
           >
-            {/* Hidden honeypot against spam bots */}
             <input
               type="text"
               name="website"
@@ -221,46 +219,43 @@ export default function BulkEnquirySection({
               className="hidden"
             />
 
-            <h3 className="font-display text-lg font-extrabold text-[#102F68] sm:text-xl">
-              Request a Bulk Quotation
+            <h3 className={`font-display text-lg font-extrabold text-[#102F68] sm:text-xl ${lang === 'hi' ? 'font-hindi' : ''}`}>
+              {t.bulk.formTitle}
             </h3>
-            <p className="mt-1 text-xs text-[#172033]/70">
-              No online payment or checkout required — we will follow up with
-              availability and counter details.
-            </p>
+            <p className="mt-1 text-xs text-[#172033]/70">{t.bulk.formSub}</p>
 
             <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-bold text-[#102F68]">
-                  Customer Name *
+                  {t.bulk.nameLabel}
                 </label>
                 <input
                   required
                   type="text"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="Your full name"
+                  placeholder={t.bulk.namePlaceholder}
                   className="h-11 w-full rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] px-3.5 text-sm focus:border-[#102F68] focus:bg-white focus:outline-none"
                 />
               </div>
 
               <div>
                 <label className="mb-1 block text-xs font-bold text-[#102F68]">
-                  Phone Number *
+                  {t.bulk.phoneLabel}
                 </label>
                 <input
                   required
                   type="tel"
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  placeholder="10-digit mobile number"
+                  placeholder={t.bulk.phonePlaceholder}
                   className="h-11 w-full rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] px-3.5 text-sm focus:border-[#102F68] focus:bg-white focus:outline-none"
                 />
               </div>
 
               <div>
                 <label className="mb-1 block text-xs font-bold text-[#102F68]">
-                  Product or Category *
+                  {t.bulk.prodLabel}
                 </label>
                 <input
                   required
@@ -271,7 +266,7 @@ export default function BulkEnquirySection({
                     setManualCategory(true)
                     setForm({ ...form, productOrCategory: e.target.value })
                   }}
-                  placeholder="e.g. PVC Pipes, Paints, Wires"
+                  placeholder={t.bulk.prodPlaceholder}
                   className="h-11 w-full rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] px-3.5 text-sm focus:border-[#102F68] focus:bg-white focus:outline-none"
                 />
                 <datalist id="kc-category-list">
@@ -283,13 +278,13 @@ export default function BulkEnquirySection({
 
               <div>
                 <label className="mb-1 block text-xs font-bold text-[#102F68]">
-                  Required Quantity
+                  {t.bulk.qtyLabel}
                 </label>
                 <input
                   type="text"
                   value={form.quantity}
                   onChange={(e) => setForm({ ...form, quantity: e.target.value })}
-                  placeholder="e.g. 20 bags, 15 pipes, 5 fans"
+                  placeholder={t.bulk.qtyPlaceholder}
                   className="h-11 w-full rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] px-3.5 text-sm focus:border-[#102F68] focus:bg-white focus:outline-none"
                 />
               </div>
@@ -297,13 +292,13 @@ export default function BulkEnquirySection({
 
             <div className="mt-4">
               <label className="mb-1 block text-xs font-bold text-[#102F68]">
-                Preferred Contact Method
+                {t.bulk.prefLabel}
               </label>
               <div className="flex flex-wrap gap-2">
                 {[
-                  { id: 'whatsapp', label: 'WhatsApp' },
-                  { id: 'phone', label: 'Phone Call' },
-                  { id: 'email', label: 'Email' },
+                  { id: 'whatsapp', label: t.bulk.prefWhatsapp },
+                  { id: 'phone', label: t.bulk.prefPhone },
+                  { id: 'email', label: t.bulk.prefEmail },
                 ].map((opt) => (
                   <button
                     key={opt.id}
@@ -323,14 +318,14 @@ export default function BulkEnquirySection({
 
             <div className="mt-4">
               <label className="mb-1 block text-xs font-bold text-[#102F68]">
-                Project Description *
+                {t.bulk.descLabel}
               </label>
               <textarea
                 required
                 rows={3}
                 value={form.message}
                 onChange={(e) => setForm({ ...form, message: e.target.value })}
-                placeholder="Tell us about your home construction, renovation, or repair requirement..."
+                placeholder={t.bulk.descPlaceholder}
                 className="w-full rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] p-3.5 text-sm focus:border-[#102F68] focus:bg-white focus:outline-none"
               />
             </div>
@@ -357,7 +352,9 @@ export default function BulkEnquirySection({
                 className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#102F68] px-6 text-sm font-bold text-[#FFC400] transition hover:bg-[#1A428A] disabled:opacity-60 sm:flex-initial"
               >
                 <Send className="h-4 w-4" />
-                <span>{submitting ? 'Submitting...' : 'Submit Bulk Enquiry'}</span>
+                <span>
+                  {submitting ? t.bulk.submittingBtn : t.bulk.submitBtn}
+                </span>
               </button>
               <a
                 href={waUrl}
@@ -366,7 +363,7 @@ export default function BulkEnquirySection({
                 className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] px-5 text-sm font-bold text-[#102F68] transition hover:border-[#FFC400] hover:bg-[#FFF8DC]"
               >
                 <MessageCircle className="h-4 w-4" />
-                <span>WhatsApp Instead</span>
+                <span>{t.bulk.waInsteadBtn}</span>
               </a>
             </div>
           </form>

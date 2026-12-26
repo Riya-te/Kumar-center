@@ -7,16 +7,21 @@ import {
   UserCheck,
 } from 'lucide-react'
 import { MEDIA_MAP } from '../data/media'
+import OrnamentalDivider from './OrnamentalDivider'
 
-export default function OwnerSection({ settings, lang }) {
-  const timeline = Array.isArray(settings.ownerTimeline)
-    ? settings.ownerTimeline
-    : []
-
-  const bioParagraphs = String(settings.ownerBio || '')
+export default function OwnerSection({ settings, lang, t }) {
+  const adminParagraphs = String(settings.ownerBio || '')
     .split(/\n{2,}/)
     .map((p) => p.trim())
     .filter(Boolean)
+
+  const bioParagraphs = lang === 'hi' ? t.founder.paragraphs : adminParagraphs
+  const timeline =
+    lang === 'hi'
+      ? t.founder.timeline
+      : Array.isArray(settings.ownerTimeline) && settings.ownerTimeline.length > 0
+        ? settings.ownerTimeline
+        : t.founder.timeline
 
   return (
     <section
@@ -25,7 +30,7 @@ export default function OwnerSection({ settings, lang }) {
     >
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-14">
-          {/* Authentic Portrait + Signature Card */}
+          {/* Authentic Portrait */}
           <motion.div
             initial={{ opacity: 0, x: -20 }}
             whileInView={{ opacity: 1, x: 0 }}
@@ -42,7 +47,7 @@ export default function OwnerSection({ settings, lang }) {
                 <div className="aspect-[3/4] overflow-hidden bg-[#172033]">
                   <img
                     src={MEDIA_MAP.ownerBirendra}
-                    alt={`${settings.ownerName}, Founder of ${settings.businessName}`}
+                    alt={`${settings.ownerName}, ${t.founder.role}`}
                     loading="lazy"
                     className="h-full w-full object-cover object-top brightness-[1.03] contrast-[1.03]"
                   />
@@ -52,16 +57,16 @@ export default function OwnerSection({ settings, lang }) {
                     {settings.ownerName}
                   </p>
                   <p className="mt-0.5 text-xs font-semibold uppercase tracking-wider text-[#FFC400]">
-                    Founder &amp; Proprietor · {settings.businessName}
+                    {t.founder.role} · {settings.businessName}
                   </p>
-                  <div className="mt-3 flex flex-wrap gap-2 border-t border-white/15 pt-3 text-[11px] font-medium text-[#DCE4F0]">
+                  <div className="mt-3 flex flex-wrap gap-3 border-t border-white/15 pt-3 text-[11px] font-medium text-[#DCE4F0]">
                     <span className="inline-flex items-center gap-1">
                       <MapPin className="h-3.5 w-3.5 text-[#FFC400]" />
-                      Bihar → Getalsud, Ranchi
+                      {t.founder.roots}
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <Calendar className="h-3.5 w-3.5 text-[#FFC400]" />
-                      Est. {settings.established}
+                      {t.founder.est} {settings.established}
                     </span>
                   </div>
                 </div>
@@ -69,7 +74,7 @@ export default function OwnerSection({ settings, lang }) {
             </div>
           </motion.div>
 
-          {/* Verified Story + Journey Timeline */}
+          {/* Verified Story + Timeline */}
           <motion.div
             initial={{ opacity: 0, x: 20 }}
             whileInView={{ opacity: 1, x: 0 }}
@@ -79,86 +84,86 @@ export default function OwnerSection({ settings, lang }) {
           >
             <p className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE4F0] bg-white px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#102F68]">
               <UserCheck className="h-3.5 w-3.5 text-[#FFC400]" />
-              <span>{lang === 'hi' ? 'हमारी कहानी' : 'Our Story'}</span>
+              <span>{t.founder.badge}</span>
             </p>
 
-            <h2 className="font-display mt-3 text-3xl font-extrabold tracking-[-0.025em] text-[#102F68] sm:text-4xl">
-              The Journey of {settings.ownerName}
+            <h2
+              className={`font-display mt-3 text-3xl font-extrabold tracking-[-0.025em] text-[#102F68] sm:text-4xl ${
+                lang === 'hi' ? 'font-hindi' : ''
+              }`}
+            >
+              {t.founder.titlePrefix} {settings.ownerName}
             </h2>
+            <div className="mt-2.5">
+              <OrnamentalDivider />
+            </div>
 
-            <p className="font-display mt-2 text-base font-bold text-[#1A428A] sm:text-lg">
-              A Journey Built on Hard Work, Determination and Trust
+            <p className={`mt-3 text-base font-bold text-[#1A428A] sm:text-lg ${lang === 'hi' ? 'font-hindi' : 'font-display'}`}>
+              {t.founder.subtitle}
             </p>
 
-            {/* Story Paragraphs */}
-            <div className="mt-5 space-y-4 text-sm leading-relaxed text-[#172033]/85 sm:text-base">
+            <div className={`mt-5 space-y-4 text-sm leading-relaxed text-[#172033]/85 sm:text-base ${lang === 'hi' ? 'font-hindi' : ''}`}>
               {bioParagraphs.map((para, idx) => (
                 <p key={idx}>{para}</p>
               ))}
             </div>
 
-            {/* Verified Highlight Cards */}
             <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="rounded-xl border border-[#DCE4F0] bg-white p-3.5">
                 <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#102F68]/65">
                   <GraduationCap className="h-3.5 w-3.5 text-[#FFC400]" />
-                  Education
+                  {t.founder.eduTitle}
                 </p>
                 <p className="font-display mt-1 text-sm font-extrabold text-[#102F68]">
-                  Graduate, Ranchi
+                  {t.founder.eduMain}
                 </p>
                 <p className="text-[11px] text-[#172033]/70">
-                  Diploma in Agriculture
+                  {t.founder.eduSub}
                 </p>
               </div>
               <div className="rounded-xl border border-[#DCE4F0] bg-white p-3.5">
                 <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#102F68]/65">
                   <Calendar className="h-3.5 w-3.5 text-[#FFC400]" />
-                  Established
+                  {t.founder.estTitle}
                 </p>
                 <p className="font-display mt-1 text-sm font-extrabold text-[#102F68]">
                   {settings.established}
                 </p>
                 <p className="text-[11px] text-[#172033]/70">
-                  Getalsud Bazar, Angara
+                  {t.founder.estSub}
                 </p>
               </div>
               <div className="rounded-xl border border-[#DCE4F0] bg-white p-3.5">
                 <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#102F68]/65">
                   <Sprout className="h-3.5 w-3.5 text-[#FFC400]" />
-                  Multi-Category
+                  {t.founder.multiTitle}
                 </p>
                 <p className="font-display mt-1 text-sm font-extrabold text-[#102F68]">
-                  Home &amp; Agri Needs
+                  {t.founder.multiMain}
                 </p>
                 <p className="text-[11px] text-[#172033]/70">
-                  Hardware, seeds, pesticides &amp; more
+                  {t.founder.multiSub}
                 </p>
               </div>
             </div>
 
-            {/* Journey Timeline */}
             {timeline.length > 0 && (
               <div className="mt-7 rounded-2xl border border-[#DCE4F0] bg-white p-5 sm:p-6">
                 <h3 className="font-display mb-4 text-base font-extrabold text-[#102F68]">
-                  Milestones
+                  {t.founder.milestones}
                 </h3>
 
                 <ol className="relative space-y-4 border-l-2 border-[#DCE4F0] pl-5">
                   {timeline.map((step) => (
                     <li key={step.id} className="relative">
-                      <span
-                        className={`absolute -left-[27px] top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full border-2 border-white ${
-                          step.isPlaceholder ? 'bg-[#DCE4F0]' : 'bg-[#FFC400]'
-                        }`}
-                      />
+                      <span className="absolute -left-[27px] top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full border-2 border-white bg-[#FFC400]" />
                       <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#102F68]/70">
                         {step.year}
                       </p>
-                      <h4 className="font-display text-sm font-bold text-[#102F68]">
+                      <h4 className={`font-display text-sm font-bold text-[#102F68] ${lang === 'hi' ? 'font-hindi' : ''}`}>
                         {step.title}
                       </h4>
-                      <p className="mt-0.5 text-xs leading-relaxed text-[#172033]/75">
+                      <p className={`mt-0.5 text-xs leading-relaxed text-[#172033]/75 ${lang === 'hi' ? 'font-hindi' : ''}`}>
                         {step.description}
                       </p>
                     </li>
@@ -167,13 +172,12 @@ export default function OwnerSection({ settings, lang }) {
               </div>
             )}
 
-            {/* Closing Signature Banner */}
             <div className="mt-6 rounded-2xl border border-[#102F68]/15 bg-[#102F68] px-5 py-4 text-white shadow-md">
               <p className="font-display text-sm font-extrabold tracking-wide text-[#FFC400] sm:text-base">
-                Kumar Center — Serving Getalsud Since {settings.established}.
+                {t.founder.closingLine} {settings.established}.
               </p>
               <p className="font-hindi mt-1 text-sm italic text-[#DCE4F0] sm:text-[15px]">
-                आपका अपना कुमार सेंटर — विश्वास और सेवा की पहचान।
+                {t.founder.closingHindi}
               </p>
             </div>
           </motion.div>

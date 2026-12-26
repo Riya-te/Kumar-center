@@ -13,7 +13,14 @@ import puttyCementImg from '../assets/optimized/putty-cement.jpg'
 import plumbingPipesImg from '../assets/optimized/plumbing-pipes.jpg'
 import ownerBirendraImg from '../assets/optimized/owner-birendra.jpg'
 
+// Separate unbranded studio sample visuals for categories without shop photos yet
+import genBrushesImg from '../assets/generated/gen-brushes.jpg'
+import genSeedsImg from '../assets/generated/gen-seeds.jpg'
+import genWeldingImg from '../assets/generated/gen-welding.jpg'
+import genPesticidesImg from '../assets/generated/gen-pesticides.jpg'
+
 export const MEDIA_MAP = {
+  // Real uploaded Kumar Center assets
   logo: logoImg,
   exteriorHero: exteriorHeroImg,
   interiorShop: interiorShopImg,
@@ -28,29 +35,35 @@ export const MEDIA_MAP = {
   puttyCement: puttyCementImg,
   plumbingPipes: plumbingPipesImg,
   ownerBirendra: ownerBirendraImg,
+
+  // Generic unbranded sample visuals (kept separate from real shop photos)
+  'illus-brushes': genBrushesImg,
+  'illus-seeds': genSeedsImg,
+  'illus-welding': genWeldingImg,
+  'illus-pesticides': genPesticidesImg,
 }
 
 export const MEDIA_OPTIONS = [
-  { key: 'exteriorHero', label: 'Storefront Exterior' },
-  { key: 'interiorShop', label: 'Shop Interior' },
-  { key: 'counterView', label: 'Counter View' },
-  { key: 'electricalShowcase', label: 'Electrical Switches & Wires' },
-  { key: 'fans', label: 'Ceiling Fans' },
-  { key: 'appliances', label: 'Induction & Cooktops' },
-  { key: 'paintShowcase', label: 'Paint Cans Rack' },
-  { key: 'puttyCement', label: 'Wall Putty & Cement' },
-  { key: 'plumbingPipes', label: 'PVC Plumbing Pipes' },
-  { key: 'fastenersTrays', label: 'Fasteners & Screw Trays' },
-  { key: 'boltsRack', label: 'Heavy Hex Bolts Rack' },
-  { key: 'handTools', label: 'Shovels & Hand Tools' },
-  { key: 'illus-lighting', label: 'Illustrative: Lighting & LED' },
-  { key: 'illus-locks', label: 'Illustrative: Door Locks' },
-  { key: 'illus-bathroom', label: 'Illustrative: Bathroom Accessories' },
-  { key: 'illus-taps', label: 'Illustrative: Taps & Valves' },
-  { key: 'illus-brushes', label: 'Illustrative: Brushes & Rollers' },
-  { key: 'illus-welding', label: 'Illustrative: Welding Gear' },
-  { key: 'illus-seeds', label: 'Illustrative: Seeds & Agri' },
-  { key: 'illus-pesticides', label: 'Illustrative: Pesticides & Crop Care' },
+  { key: 'exteriorHero', label: 'Storefront Exterior (Real)' },
+  { key: 'interiorShop', label: 'Shop Interior (Real)' },
+  { key: 'counterView', label: 'Counter View (Real)' },
+  { key: 'electricalShowcase', label: 'Electrical Switches & Wires (Real)' },
+  { key: 'fans', label: 'Ceiling Fans (Real)' },
+  { key: 'appliances', label: 'Induction & Cooktops (Real)' },
+  { key: 'paintShowcase', label: 'Paint Cans Rack (Real)' },
+  { key: 'puttyCement', label: 'Wall Putty & Cement (Real)' },
+  { key: 'plumbingPipes', label: 'PVC Plumbing Pipes (Real)' },
+  { key: 'fastenersTrays', label: 'Fasteners & Screw Trays (Real)' },
+  { key: 'boltsRack', label: 'Heavy Hex Bolts Rack (Real)' },
+  { key: 'handTools', label: 'Shovels & Hand Tools (Real)' },
+  { key: 'illus-brushes', label: 'Sample Visual: Brushes & Rollers' },
+  { key: 'illus-welding', label: 'Sample Visual: Welding Gear' },
+  { key: 'illus-seeds', label: 'Sample Visual: Seeds & Agri' },
+  { key: 'illus-pesticides', label: 'Sample Visual: Crop Care & Sprayer' },
+  { key: 'illus-lighting', label: 'Sample Visual: Lighting & LED' },
+  { key: 'illus-locks', label: 'Sample Visual: Door Locks' },
+  { key: 'illus-bathroom', label: 'Sample Visual: Bathroom Accessories' },
+  { key: 'illus-taps', label: 'Sample Visual: Taps & Valves' },
 ]
 
 export function isIllustrativeKey(imageKey, imageUrl) {

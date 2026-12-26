@@ -1,25 +1,15 @@
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion'
-import {
-  Check,
-  ClipboardPlus,
-  Heart,
-  MessageCircle,
-  Scale,
-} from 'lucide-react'
+import { Check, ClipboardPlus, Heart, MessageCircle, Scale } from 'lucide-react'
 import { isIllustrativeKey, resolveImageSrc } from '../data/media'
 import { buildWhatsAppLink } from '../lib/api'
 import IllustrativeVisual from './IllustrativeVisual'
-
-const AVAILABILITY_META = {
-  in_stock: { label: 'In Stock', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
-  confirm: { label: 'Confirm Availability', cls: 'bg-[#FFF8DC] text-[#7A5900] border-[#FFC400]/45' },
-  out_of_stock: { label: 'Currently Unavailable', cls: 'bg-slate-200 text-slate-700 border-slate-300' },
-}
 
 export default function ProductCard({
   product,
   categoryName,
   whatsappNumber,
+  lang,
+  t,
   isFavorite,
   isInBasket,
   isComparing,
@@ -27,7 +17,6 @@ export default function ProductCard({
   onToggleBasket,
   onToggleCompare,
   onOpenDetail,
-  compact = false,
 }) {
   const shouldReduceMotion = useReducedMotion()
   const mx = useMotionValue(0)
@@ -42,9 +31,20 @@ export default function ProductCard({
   })
 
   const imgSrc = resolveImageSrc(product)
-  const illustrative =
+  const isSample =
     product.isIllustrative || isIllustrativeKey(product.imageKey, product.imageUrl)
-  const avail = AVAILABILITY_META[product.availability] || AVAILABILITY_META.confirm
+
+  const availMap = {
+    in_stock: { label: t.catalogue.inStock, cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+    confirm: { label: t.catalogue.confirmAvailability, cls: 'bg-[#FFF8DC] text-[#7A5900] border-[#FFC400]/45' },
+    out_of_stock: { label: t.catalogue.unavailable, cls: 'bg-slate-200 text-slate-700 border-slate-300' },
+  }
+  const avail = availMap[product.availability] || availMap.confirm
+
+  const localizedDesc =
+    lang === 'hi' && t.productDescriptions?.[product.id]
+      ? t.productDescriptions[product.id]
+      : product.description
 
   const waUrl = buildWhatsAppLink(
     whatsappNumber,
@@ -70,9 +70,9 @@ export default function ProductCard({
         mx.set(0)
         my.set(0)
       }}
-      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#DCE4F0] bg-white shadow-[0_10px_28px_-16px_rgba(16,47,104,0.2)] transition-shadow duration-300 hover:border-[#102F68]/25 hover:shadow-[0_22px_42px_-16px_rgba(16,47,104,0.3)]"
+      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#DCE4F0] bg-white shadow-[0_10px_28px_-16px_rgba(16,47,104,0.2)] transition-all duration-300 hover:border-[#FFC400]/80 hover:shadow-[0_24px_46px_-18px_rgba(16,47,104,0.34)]"
     >
-      {/* Image Frame */}
+      {/* Large Editorial Product Visual */}
       <div
         role="button"
         tabIndex={0}
@@ -83,18 +83,19 @@ export default function ProductCard({
             onOpenDetail?.(product)
           }
         }}
-        className={`relative w-full cursor-pointer overflow-hidden bg-[#F4F6FA] ${
-          compact ? 'aspect-[4/3]' : 'aspect-[4/3]'
-        }`}
+        className="relative aspect-[4/3] w-full cursor-pointer overflow-hidden bg-[#F4F6FA]"
       >
-        {illustrative || !imgSrc ? (
-          <IllustrativeVisual imageKey={product.imageKey} />
-        ) : (
+        {imgSrc ? (
           <img
             src={imgSrc}
             alt={product.name}
             loading="lazy"
-            className="h-full w-full object-cover object-center brightness-[1.03] contrast-[1.03] transition-transform duration-500 group-hover:scale-105"
+            className="h-full w-full object-cover object-center brightness-[1.03] contrast-[1.02] transition-transform duration-500 group-hover:scale-105"
+          />
+        ) : (
+          <IllustrativeVisual
+            imageKey={product.imageKey}
+            sampleLabel={t.catalogue.sampleVisual}
           />
         )}
 
@@ -102,7 +103,7 @@ export default function ProductCard({
         <div className="absolute left-2.5 right-2.5 top-2.5 flex items-start justify-between gap-2">
           {product.featured ? (
             <span className="rounded-full bg-[#FFC400] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#102F68] shadow-sm">
-              Featured
+              {t.catalogue.featuredTag}
             </span>
           ) : (
             <span />
@@ -115,11 +116,11 @@ export default function ProductCard({
                 e.stopPropagation()
                 onToggleFavorite?.(product.id)
               }}
-              aria-label={isFavorite ? 'Remove from favourites' : 'Save to favourites'}
+              aria-label={isFavorite ? t.catalogue.savedBtn : t.catalogue.saveBtn}
               className={`inline-flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-sm transition ${
                 isFavorite
                   ? 'border-[#FFC400] bg-[#FFC400] text-[#102F68]'
-                  : 'border-white/70 bg-white/90 text-[#172033]/75 hover:bg-white hover:text-[#102F68]'
+                  : 'border-white/75 bg-white/92 text-[#172033]/75 hover:bg-white hover:text-[#102F68]'
               }`}
             >
               <Heart className={`h-3.5 w-3.5 ${isFavorite ? 'fill-current' : ''}`} />
@@ -130,11 +131,11 @@ export default function ProductCard({
                 e.stopPropagation()
                 onToggleCompare?.(product.id)
               }}
-              aria-label={isComparing ? 'Remove from compare' : 'Compare product'}
+              aria-label={t.catalogue.compareFloating}
               className={`inline-flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-sm transition ${
                 isComparing
                   ? 'border-[#102F68] bg-[#102F68] text-[#FFC400]'
-                  : 'border-white/70 bg-white/90 text-[#172033]/75 hover:bg-white hover:text-[#102F68]'
+                  : 'border-white/75 bg-white/92 text-[#172033]/75 hover:bg-white hover:text-[#102F68]'
               }`}
             >
               <Scale className="h-3.5 w-3.5" />
@@ -142,21 +143,25 @@ export default function ProductCard({
           </div>
         </div>
 
-        {/* Real vs Illustrative Photo Clarity */}
-        {!illustrative && (
-          <span className="absolute bottom-2 left-2 rounded-md bg-[#0B214B]/70 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
-            Shop Photo
+        {/* Honest source badge (Shop Photo vs Sample Visual) */}
+        {imgSrc && (
+          <span
+            className={`absolute bottom-2 left-2 rounded-md px-2 py-0.5 text-[10px] font-semibold backdrop-blur-sm ${
+              isSample
+                ? 'border border-[#102F68]/10 bg-white/92 text-[#102F68]'
+                : 'bg-[#0B214B]/72 text-white'
+            }`}
+          >
+            {isSample ? t.catalogue.sampleVisual : t.catalogue.shopPhoto}
           </span>
         )}
       </div>
 
-      {/* Body */}
+      {/* Card Content */}
       <div className="flex flex-1 flex-col p-4">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[#102F68]/65">
-            {categoryName}
-          </span>
-        </div>
+        <span className="text-[11px] font-bold uppercase tracking-wider text-[#102F68]/65">
+          {categoryName}
+        </span>
 
         <button
           type="button"
@@ -170,12 +175,17 @@ export default function ProductCard({
 
         {product.brand && (
           <p className="mt-1 text-xs font-semibold text-[#172033]/75">
-            Brand: <span className="text-[#102F68]">{product.brand}</span>
+            {t.catalogue.brandLabel}:{' '}
+            <span className="text-[#102F68]">{product.brand}</span>
           </p>
         )}
 
-        <p className="mt-2 line-clamp-2 flex-1 text-xs leading-relaxed text-[#172033]/75">
-          {product.description}
+        <p
+          className={`mt-2 line-clamp-2 flex-1 text-xs leading-relaxed text-[#172033]/75 ${
+            lang === 'hi' ? 'font-hindi' : ''
+          }`}
+        >
+          {localizedDesc}
         </p>
 
         <div className="mt-3">
@@ -186,7 +196,6 @@ export default function ProductCard({
           </span>
         </div>
 
-        {/* Actions */}
         <div className="mt-4 grid grid-cols-2 gap-2">
           <a
             href={waUrl}
@@ -195,7 +204,7 @@ export default function ProductCard({
             className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-[#FFC400] px-2.5 text-xs font-bold text-[#102F68] transition hover:bg-[#FFD02C]"
           >
             <MessageCircle className="h-3.5 w-3.5 shrink-0" />
-            <span>WhatsApp</span>
+            <span>{t.catalogue.whatsappBtn}</span>
           </a>
 
           <button
@@ -210,12 +219,12 @@ export default function ProductCard({
             {isInBasket ? (
               <>
                 <Check className="h-3.5 w-3.5 shrink-0 text-[#FFC400]" />
-                <span>Added</span>
+                <span>{t.catalogue.addedBtn}</span>
               </>
             ) : (
               <>
                 <ClipboardPlus className="h-3.5 w-3.5 shrink-0" />
-                <span>Bulk List</span>
+                <span>{t.catalogue.bulkListBtn}</span>
               </>
             )}
           </button>

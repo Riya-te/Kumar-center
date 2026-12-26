@@ -9,7 +9,7 @@ import {
 import { useEffect, useState } from 'react'
 import { getShopOpenStatus } from '../lib/hours'
 
-export default function StoreInfoStrip({ settings }) {
+export default function StoreInfoStrip({ settings, lang, t }) {
   const [status, setStatus] = useState(() =>
     getShopOpenStatus(settings.openHour, settings.closeHour),
   )
@@ -22,33 +22,42 @@ export default function StoreInfoStrip({ settings }) {
     return () => clearInterval(id)
   }, [settings.openHour, settings.closeHour])
 
+  const statusText =
+    lang === 'hi'
+      ? status.isOpen
+        ? t.hero.openNow
+        : t.hero.closedNow
+      : status.label
+
   const cards = [
     {
       Icon: CalendarClock,
-      title: 'Open Every Day',
-      primary: '7:00 AM – 8:00 PM',
-      sub: `${status.label} · ${status.detail}`,
-      badge: status.isOpen ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800',
+      title: t.strip.hoursTitle,
+      primary: t.strip.hoursMain,
+      sub: `${statusText} · ${status.detail}`,
+      badge: status.isOpen
+        ? 'bg-emerald-100 text-emerald-800'
+        : 'bg-amber-100 text-amber-800',
     },
     {
       Icon: PhoneCall,
-      title: 'Call / WhatsApp',
+      title: t.strip.phoneTitle,
       primary: settings.phone,
-      sub: 'Quick availability enquiries',
+      sub: t.strip.phoneSub,
       href: `tel:+91${settings.phone}`,
     },
     {
       Icon: Banknote,
-      title: 'Shop Payments',
-      primary: 'Cash & UPI Accepted',
-      sub: 'Digital & cash payments at counter',
+      title: t.strip.payTitle,
+      primary: t.strip.payMain,
+      sub: t.strip.paySub,
       secondaryIcon: Smartphone,
     },
     {
       Icon: ShieldCheck,
-      title: 'Serving Getalsud',
-      primary: `Since ${settings.established}`,
-      sub: 'Owner: ' + settings.ownerName,
+      title: t.strip.trustTitle,
+      primary: `${t.hero.since} ${settings.established}`,
+      sub: `${t.strip.ownerLabel}: ${settings.ownerName}`,
     },
   ]
 

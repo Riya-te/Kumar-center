@@ -34,6 +34,7 @@ export default function Hero({
   products,
   categories,
   lang,
+  t,
   onSelectProduct,
   onJumpToCategory,
   onJumpToSearch,
@@ -157,7 +158,7 @@ export default function Hero({
             <span className="inline-flex items-center gap-2 rounded-full border border-[#FFC400]/45 bg-[#FFC400]/15 px-3.5 py-1.5 backdrop-blur-sm">
               <span className="h-2 w-2 rounded-full bg-[#FFC400]" />
               <span className={`text-xs font-bold uppercase tracking-[0.12em] text-[#FFC400] ${lang === 'hi' ? 'font-hindi tracking-normal' : ''}`}>
-                {lang === 'hi' ? '2000 से गेतलसूद की सेवा में' : settings.tagline}
+                {t.hero.tagline}
               </span>
             </span>
 
@@ -171,11 +172,7 @@ export default function Hero({
             >
               <Clock className="h-3.5 w-3.5" />
               <span className={lang === 'hi' ? 'font-hindi' : ''}>
-                {lang === 'hi'
-                  ? status.isOpen
-                    ? 'अभी खुला है'
-                    : 'अभी बंद है'
-                  : status.label}
+                {status.isOpen ? t.hero.openNow : t.hero.closedNow}
               </span>
               <span className="hidden opacity-75 sm:inline">· {status.detail}</span>
             </span>
@@ -190,8 +187,8 @@ export default function Hero({
           >
             <span>
               {lang === 'hi'
-                ? settings.hindiBanner || 'वर्षों का विश्वास, आपकी सेवा में।'
-                : `${settings.hindiName} · ${settings.hindiBanner || 'वर्षों का विश्वास, आपकी सेवा में।'}`}
+                ? t.hero.hindiLine
+                : `${settings.hindiName} · ${settings.hindiBanner || t.hero.hindiLine}`}
             </span>
           </motion.p>
 
@@ -204,15 +201,7 @@ export default function Hero({
               lang === 'hi' ? 'font-hindi tracking-normal' : ''
             }`}
           >
-            {lang === 'hi' ? (
-              <>
-                घर और निर्माण की{' '}
-                <span className="text-[#FFC400]">हर ज़रूरत</span> का भरोसेमंद
-                ठिकाना।
-              </>
-            ) : (
-              settings.heroHeadline
-            )}
+            {lang === 'hi' ? t.hero.headline : settings.heroHeadline}
           </motion.h1>
 
           <motion.p
@@ -223,9 +212,7 @@ export default function Hero({
               lang === 'hi' ? 'font-hindi' : ''
             }`}
           >
-            {lang === 'hi'
-              ? 'हार्डवेयर, इलेक्ट्रिकल, प्लंबिंग, पेंट, कृषि सामग्री और रोज़मर्रा के सामान का आपका भरोसेमंद स्थानीय स्टोर।'
-              : settings.heroSubtext}
+            {lang === 'hi' ? t.hero.subtext : settings.heroSubtext}
           </motion.p>
 
           {/* Integrated Product Search with Autocomplete */}
@@ -243,19 +230,15 @@ export default function Hero({
                 onChange={(e) => setQuery(e.target.value)}
                 onFocus={() => setFocused(true)}
                 onBlur={() => setTimeout(() => setFocused(false), 180)}
-                placeholder={
-                  lang === 'hi'
-                    ? 'पंखे, पेंट, स्विच, पाइप, बीज खोजें...'
-                    : 'Search fans, paints, switches, pipes, seeds...'
-                }
-                aria-label="Search products and categories"
+                placeholder={t.hero.searchPlaceholder}
+                aria-label={t.hero.searchPlaceholder}
                 className="h-13 w-full rounded-xl border border-white/30 bg-white pl-11 pr-24 text-sm font-medium text-[#172033] shadow-xl placeholder:text-[#172033]/50 focus:border-[#FFC400] focus:outline-none"
               />
               <button
                 type="submit"
                 className="absolute right-1.5 inline-flex h-10 items-center justify-center rounded-lg bg-[#102F68] px-4 text-xs font-bold text-[#FFC400] transition hover:bg-[#1A428A]"
               >
-                {lang === 'hi' ? 'खोजें' : 'Search'}
+                {t.hero.searchBtn}
               </button>
             </form>
 
@@ -322,7 +305,7 @@ export default function Hero({
               href="#products"
               className="group inline-flex min-h-[50px] items-center justify-center gap-2 rounded-xl bg-[#FFC400] px-6 text-sm font-bold text-[#102F68] shadow-[0_14px_30px_-10px_rgba(255,196,0,0.6)] transition hover:-translate-y-0.5 hover:bg-[#FFD02C] sm:text-base"
             >
-              <span>{lang === 'hi' ? 'उत्पाद देखें' : 'Explore Products'}</span>
+              <span>{t.hero.exploreBtn}</span>
               <ArrowRight className="h-4.5 w-4.5 transition-transform group-hover:translate-x-1" />
             </a>
 
@@ -330,7 +313,7 @@ export default function Hero({
               href="#bulk"
               className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/[0.08] px-6 text-sm font-semibold text-white backdrop-blur-sm transition hover:border-[#FFC400]/60 hover:bg-white/[0.15] sm:text-base"
             >
-              <span>{lang === 'hi' ? 'बल्क पूछताछ' : 'Bulk & Project Enquiry'}</span>
+              <span>{t.hero.bulkBtn}</span>
             </a>
           </motion.div>
 
@@ -346,13 +329,13 @@ export default function Hero({
               <span>{settings.address}</span>
             </p>
             <div className="flex flex-wrap gap-2">
-              {PILLARS.map(({ label, Icon }) => (
+              {PILLARS.map(({ Icon }, idx) => (
                 <span
-                  key={label}
+                  key={idx}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.06] px-2.5 py-1 text-xs font-medium text-[#DCE4F0]"
                 >
                   <Icon className="h-3.5 w-3.5 text-[#FFC400]" />
-                  {label}
+                  {t.hero.pillars[idx]}
                 </span>
               ))}
             </div>
@@ -426,7 +409,7 @@ export default function Hero({
               </div>
               <div className="flex items-center justify-between bg-white px-3 py-2 text-[#102F68]">
                 <span className="font-display text-[11px] font-bold sm:text-xs">
-                  Inside Our Shop
+                  {t.hero.insideShop}
                 </span>
                 <span className="h-2 w-2 rounded-full bg-[#FFC400]" />
               </div>
@@ -447,10 +430,10 @@ export default function Hero({
               />
               <div className="leading-tight">
                 <p className="font-display text-xs font-extrabold sm:text-sm">
-                  Since {settings.established}
+                  {t.hero.since} {settings.established}
                 </p>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-[#172033]/60">
-                  Trusted Store
+                  {t.hero.trustedStore}
                 </p>
               </div>
             </motion.div>

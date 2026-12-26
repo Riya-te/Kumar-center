@@ -1,15 +1,10 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import {
-  Camera,
-  ChevronLeft,
-  ChevronRight,
-  Expand,
-  X,
-} from 'lucide-react'
+import { Camera, ChevronLeft, ChevronRight, Expand, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { resolveImageSrc } from '../data/media'
+import OrnamentalDivider from './OrnamentalDivider'
 
-export default function GallerySection({ gallery, lang }) {
+export default function GallerySection({ gallery, t }) {
   const [activeGroup, setActiveGroup] = useState('All')
   const [lightboxIndex, setLightboxIndex] = useState(null)
 
@@ -43,6 +38,8 @@ export default function GallerySection({ gallery, lang }) {
   }, [lightboxIndex, filtered.length])
 
   const currentItem = lightboxIndex !== null ? filtered[lightboxIndex] : null
+  const labelForGroup = (grp) =>
+    grp === 'All' ? t.gallery.all : t.gallery.groups?.[grp] || grp
 
   return (
     <section
@@ -54,14 +51,16 @@ export default function GallerySection({ gallery, lang }) {
           <div>
             <p className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE4F0] bg-[#F4F6FA] px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#102F68]">
               <Camera className="h-3.5 w-3.5 text-[#FFC400]" />
-              <span>{lang === 'hi' ? 'असली तस्वीरें' : 'Authentic Photography'}</span>
+              <span>{t.gallery.badge}</span>
             </p>
             <h2 className="font-display mt-3 text-3xl font-extrabold tracking-[-0.025em] text-[#102F68] sm:text-4xl">
-              {lang === 'hi' ? 'कुमार सेंटर गैलरी' : 'Inside Kumar Center'}
+              {t.gallery.title}
             </h2>
+            <div className="mt-2.5">
+              <OrnamentalDivider />
+            </div>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#172033]/75 sm:text-base">
-              Real photographs of our storefront, counter, and stocked shelves
-              at Getalsud Bazar. Tap any photo to inspect it full screen.
+              {t.gallery.subtitle}
             </p>
           </div>
 
@@ -80,7 +79,7 @@ export default function GallerySection({ gallery, lang }) {
                     : 'border border-[#DCE4F0] bg-[#F4F6FA] text-[#172033] hover:border-[#102F68]/30'
                 }`}
               >
-                {grp}
+                {labelForGroup(grp)}
               </button>
             ))}
           </div>
@@ -118,7 +117,7 @@ export default function GallerySection({ gallery, lang }) {
                   </span>
                   <figcaption className="absolute bottom-0 left-0 right-0 p-4 text-white">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-[#FFC400]">
-                      {item.group}
+                      {labelForGroup(item.group)}
                     </span>
                     <p className="font-display mt-0.5 text-sm font-extrabold">
                       {item.title}
@@ -203,7 +202,7 @@ export default function GallerySection({ gallery, lang }) {
               <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-white">
                 <div>
                   <span className="text-[11px] font-bold uppercase tracking-wider text-[#FFC400]">
-                    {currentItem.group}
+                    {labelForGroup(currentItem.group)}
                   </span>
                   <h3 className="font-display text-base font-extrabold sm:text-lg">
                     {currentItem.title}

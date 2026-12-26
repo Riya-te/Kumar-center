@@ -12,18 +12,19 @@ import { useEffect, useState } from 'react'
 import { MEDIA_MAP } from '../data/media'
 import { buildWhatsAppLink } from '../lib/api'
 
-const NAV_ITEMS = [
-  { id: 'home', label: 'Home', hi: 'होम', href: '#home' },
-  { id: 'products', label: 'Products', hi: 'उत्पाद', href: '#products' },
-  { id: 'brands', label: 'Brands', hi: 'ब्रांड्स', href: '#brands' },
-  { id: 'founder', label: 'Founder', hi: 'परिचय', href: '#founder' },
-  { id: 'gallery', label: 'Gallery', hi: 'गैलरी', href: '#gallery' },
-  { id: 'contact', label: 'Contact', hi: 'संपर्क', href: '#contact' },
+const NAV_KEYS = [
+  { id: 'home', key: 'home', href: '#home' },
+  { id: 'products', key: 'products', href: '#products' },
+  { id: 'brands', key: 'brands', href: '#brands' },
+  { id: 'founder', key: 'founder', href: '#founder' },
+  { id: 'gallery', key: 'gallery', href: '#gallery' },
+  { id: 'contact', key: 'contact', href: '#contact' },
 ]
 
 export default function Navbar({
   settings,
   lang,
+  t,
   onSetLang,
   basketCount,
   onOpenBasket,
@@ -40,7 +41,7 @@ export default function Navbar({
   }, [])
 
   useEffect(() => {
-    const sections = NAV_ITEMS.map((item) => document.getElementById(item.id)).filter(
+    const sections = NAV_KEYS.map((item) => document.getElementById(item.id)).filter(
       Boolean,
     )
     if (!sections.length) return
@@ -109,7 +110,7 @@ export default function Navbar({
             className="group flex shrink-0 items-center gap-3 rounded-xl sm:gap-3.5"
             aria-label={`${settings.businessName} — Home`}
           >
-            <span className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white p-0.5 shadow-lg ring-2 ring-[#FFC400] transition-transform duration-300 group-hover:scale-105 sm:h-14 sm:w-14">
+            <span className="relative flex h-13 w-13 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white p-0.5 shadow-[0_6px_22px_rgba(255,196,0,0.28)] ring-2 ring-[#FFC400] transition-transform duration-300 group-hover:scale-105 sm:h-15 sm:w-15">
               <img
                 src={MEDIA_MAP.logo}
                 alt={`${settings.businessName} Official Logo`}
@@ -128,7 +129,7 @@ export default function Navbar({
                   •
                 </span>
                 <span className="uppercase tracking-wider">
-                  Est. {settings.established}
+                  {t.nav.est} {settings.established}
                 </span>
               </span>
             </span>
@@ -139,7 +140,7 @@ export default function Navbar({
             aria-label="Primary Navigation"
             className="hidden items-center gap-0.5 rounded-full border border-white/15 bg-white/[0.07] p-1 backdrop-blur-md xl:flex"
           >
-            {NAV_ITEMS.map((item) => {
+            {NAV_KEYS.map((item) => {
               const isActive = activeId === item.id
               return (
                 <a
@@ -164,7 +165,7 @@ export default function Navbar({
                     />
                   )}
                   <span className={`relative z-10 ${lang === 'hi' ? 'font-hindi' : ''}`}>
-                    {lang === 'hi' ? item.hi : item.label}
+                    {t.nav[item.key]}
                   </span>
                 </a>
               )
@@ -212,9 +213,7 @@ export default function Navbar({
               className="relative inline-flex h-10 items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.08] px-3.5 text-xs font-bold text-white transition hover:border-[#FFC400]/60 hover:bg-white/[0.15]"
             >
               <ClipboardList className="h-4 w-4 text-[#FFC400]" />
-              <span className="hidden sm:inline">
-                {lang === 'hi' ? 'सूची' : 'Enquiry List'}
-              </span>
+              <span className="hidden sm:inline">{t.nav.enquiryList}</span>
               {basketCount > 0 && (
                 <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#FFC400] px-1 text-[11px] font-extrabold text-[#102F68]">
                   {basketCount}
@@ -229,7 +228,7 @@ export default function Navbar({
               className="inline-flex h-10 items-center gap-2 rounded-full bg-[#FFC400] px-4.5 text-sm font-bold text-[#102F68] shadow-[0_8px_22px_-6px_rgba(255,196,0,0.55)] transition hover:-translate-y-0.5 hover:bg-[#FFD02C]"
             >
               <MessageCircle className="h-4 w-4 shrink-0" />
-              <span>WhatsApp</span>
+              <span>{t.nav.whatsapp}</span>
             </a>
           </div>
 
@@ -347,7 +346,7 @@ export default function Navbar({
               </div>
 
               <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-4 py-5">
-                {NAV_ITEMS.map((item) => {
+                {NAV_KEYS.map((item) => {
                   const isActive = activeId === item.id
                   return (
                     <a
@@ -361,10 +360,7 @@ export default function Navbar({
                       }`}
                     >
                       <span className={lang === 'hi' ? 'font-hindi' : ''}>
-                        {lang === 'hi' ? item.hi : item.label}
-                      </span>
-                      <span className="font-hindi text-xs opacity-70">
-                        {lang === 'hi' ? item.label : item.hi}
+                        {t.nav[item.key]}
                       </span>
                     </a>
                   )
@@ -374,7 +370,7 @@ export default function Navbar({
                   onClick={(e) => handleNavClick(e, '#bulk', 'bulk')}
                   className="mt-2 flex min-h-[48px] items-center justify-between rounded-xl border border-white/15 bg-white/[0.06] px-4 text-sm font-semibold text-[#FFC400]"
                 >
-                  <span>Bulk &amp; Project Enquiries</span>
+                  <span>{t.nav.bulk}</span>
                   <ClipboardList className="h-4 w-4" />
                 </a>
               </nav>
@@ -387,14 +383,16 @@ export default function Navbar({
                   className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#FFC400] px-5 text-sm font-bold text-[#102F68] shadow-lg"
                 >
                   <MessageCircle className="h-4.5 w-4.5" />
-                  <span>WhatsApp: {settings.phone}</span>
+                  <span>
+                    {t.nav.whatsapp}: {settings.phone}
+                  </span>
                 </a>
                 <a
                   href={`tel:+91${settings.phone}`}
                   className="mt-2.5 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/[0.08] px-5 text-sm font-semibold text-white"
                 >
                   <Phone className="h-4 w-4 text-[#FFC400]" />
-                  <span>Call Shop</span>
+                  <span>{t.nav.callShop}</span>
                 </a>
                 <div className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-[#DCE4F0]/85">
                   <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FFC400]" />
