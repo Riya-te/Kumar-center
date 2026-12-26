@@ -45,16 +45,16 @@ const STAGE_ACCENTS = {
 }
 
 const DARK_PARTICLES = [
-  { x: '8%', y: '18%', s: 2.5, o: 0.45, d: 7.2, p: 0.1 },
-  { x: '16%', y: '72%', s: 2, o: 0.35, d: 8.6, p: 0.4 },
-  { x: '27%', y: '34%', s: 1.8, o: 0.3, d: 6.4, p: 0.7 },
-  { x: '39%', y: '82%', s: 2.5, o: 0.4, d: 9.1, p: 0.25 },
-  { x: '52%', y: '14%', s: 2, o: 0.38, d: 7.8, p: 0.6 },
-  { x: '64%', y: '62%', s: 2.8, o: 0.44, d: 8.2, p: 0.82 },
-  { x: '76%', y: '24%', s: 2, o: 0.36, d: 6.9, p: 0.33 },
-  { x: '86%', y: '78%', s: 2.2, o: 0.42, d: 9.4, p: 0.55 },
-  { x: '93%', y: '42%', s: 1.8, o: 0.32, d: 7.1, p: 0.18 },
-  { x: '44%', y: '48%', s: 1.5, o: 0.28, d: 8.9, p: 0.68 },
+  { x: '8%', y: '18%', s: 4.5, o: 0.72, d: 4.4, p: 0.1 },
+  { x: '16%', y: '72%', s: 3.6, o: 0.58, d: 5.1, p: 0.4 },
+  { x: '27%', y: '34%', s: 3.2, o: 0.54, d: 3.9, p: 0.7 },
+  { x: '39%', y: '82%', s: 4.4, o: 0.66, d: 5.4, p: 0.25 },
+  { x: '52%', y: '14%', s: 3.8, o: 0.64, d: 4.7, p: 0.6 },
+  { x: '64%', y: '62%', s: 4.8, o: 0.72, d: 4.9, p: 0.82 },
+  { x: '76%', y: '24%', s: 3.6, o: 0.62, d: 4.1, p: 0.33 },
+  { x: '86%', y: '78%', s: 4.0, o: 0.68, d: 5.6, p: 0.55 },
+  { x: '93%', y: '42%', s: 3.2, o: 0.56, d: 4.3, p: 0.18 },
+  { x: '44%', y: '48%', s: 2.8, o: 0.52, d: 5.2, p: 0.68 },
 ]
 
 /**
@@ -105,7 +105,7 @@ export default function IndustrialBackdrop({
         tweens.push(
           gsap.to(ringOuterRef.current, {
             rotation: 360,
-            duration: isRich ? 58 : 74,
+            duration: isRich ? 38 : 48,
             repeat: -1,
             ease: 'none',
             transformOrigin: '50% 50%',
@@ -116,7 +116,7 @@ export default function IndustrialBackdrop({
         tweens.push(
           gsap.to(ringInnerRef.current, {
             rotation: -360,
-            duration: isRich ? 42 : 56,
+            duration: isRich ? 28 : 36,
             repeat: -1,
             ease: 'none',
             transformOrigin: '50% 50%',
@@ -127,7 +127,7 @@ export default function IndustrialBackdrop({
         tweens.push(
           gsap.to(ringCornerRef.current, {
             rotation: 360,
-            duration: 84,
+            duration: 54,
             repeat: -1,
             ease: 'none',
             transformOrigin: '50% 50%',
@@ -142,7 +142,7 @@ export default function IndustrialBackdrop({
             { strokeDashoffset: 920 },
             {
               strokeDashoffset: -920,
-              duration: isRich ? 9.5 : 13.5,
+              duration: isRich ? 5.8 : 8.2,
               repeat: -1,
               ease: 'none',
             },
@@ -157,7 +157,7 @@ export default function IndustrialBackdrop({
             { strokeDashoffset: -860 },
             {
               strokeDashoffset: 860,
-              duration: isRich ? 12.2 : 16,
+              duration: isRich ? 7.4 : 9.8,
               repeat: -1,
               ease: 'none',
             },
@@ -391,24 +391,24 @@ export default function IndustrialBackdrop({
               preserveAspectRatio="none"
               fill="none"
               className={`absolute inset-0 h-full w-full ${
-                isRich ? 'opacity-45' : 'opacity-22'
+                isRich ? 'opacity-68' : 'opacity-42'
               }`}
             >
               <path
                 ref={trailARef}
                 d="M-40 620 C 260 470, 520 560, 780 340 S 1180 120, 1480 210"
                 stroke={palette.trailA}
-                strokeWidth={isRich ? '1.6' : '1.1'}
+                strokeWidth={isRich ? '2.2' : '1.6'}
                 strokeLinecap="round"
-                strokeDasharray="210 710"
+                strokeDasharray="240 680"
               />
               <path
                 ref={trailBRef}
                 d="M-60 220 C 240 310, 480 140, 820 260 S 1220 560, 1500 480"
                 stroke={palette.trailB}
-                strokeWidth={isRich ? '1.3' : '0.9'}
+                strokeWidth={isRich ? '1.8' : '1.3'}
                 strokeLinecap="round"
-                strokeDasharray="170 690"
+                strokeDasharray="200 660"
               />
             </svg>
           )}
@@ -430,12 +430,12 @@ export default function IndustrialBackdrop({
               className={`absolute rounded-full will-change-transform ${
                 isDark
                   ? idx % 3 === 0
-                    ? 'bg-[#FFC400]'
-                    : 'bg-[#DCE4F0]'
+                    ? 'bg-[#FFC400] shadow-[0_0_8px_rgba(255,196,0,0.55)]'
+                    : 'bg-[#F1F5F9] shadow-[0_0_6px_rgba(220,228,240,0.45)]'
                   : idx % 2 === 0
-                    ? 'bg-[#102F68]/45'
-                    : 'bg-[#D4A017]/55'
-              } ${!isRich && idx > 2 ? 'hidden sm:block' : ''}`}
+                    ? 'bg-[#102F68]/55'
+                    : 'bg-[#D4A017]/65'
+              }`}
             />
           ))}
         </div>

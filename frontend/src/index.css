@@ -107,6 +107,62 @@ section[id] {
   animation-play-state: paused !important;
 }
 
+/* Warm ivory & cream animated blueprint grid + ambient reflection keyframes */
+@keyframes lightGridDrift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(56px, 56px, 0);
+  }
+}
+
+@keyframes softLightSweep {
+  0% {
+    transform: translate3d(-18%, 0, 0) skewX(-16deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.38;
+  }
+  80% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(118%, 0, 0) skewX(-16deg);
+    opacity: 0;
+  }
+}
+
+.light-blueprint-grid {
+  background-image:
+    linear-gradient(to right, rgba(16, 47, 104, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(16, 47, 104, 0.04) 1px, transparent 1px),
+    linear-gradient(to right, rgba(212, 160, 23, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(212, 160, 23, 0.035) 1px, transparent 1px);
+  background-size: 56px 56px, 56px 56px, 224px 224px, 224px 224px;
+  animation: lightGridDrift 22s linear infinite;
+}
+
+.light-sheen-sweep {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 251, 235, 0.65) 35%,
+    rgba(246, 210, 108, 0.24) 50%,
+    rgba(255, 251, 235, 0.5) 65%,
+    transparent 100%
+  );
+  animation: softLightSweep 11.5s ease-in-out infinite;
+}
+
+.light-anim-paused {
+  animation-play-state: paused !important;
+}
+
 /* Refined subtle technical blueprint surface (no busy checkerboard!) */
 .indian-lattice {
   background-color: #F4F6FA;

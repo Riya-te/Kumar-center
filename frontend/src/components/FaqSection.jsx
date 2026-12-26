@@ -3,7 +3,7 @@ import { HelpCircle, MessageCircle, Minus, Phone, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { MEDIA_MAP } from '../data/media'
 import { buildWhatsAppLink } from '../lib/api'
-import IndustrialBackdrop from './IndustrialBackdrop'
+import LightAmbientBackdrop from './LightAmbientBackdrop'
 import OrnamentalDivider from './OrnamentalDivider'
 
 export default function FaqSection({ settings, t }) {
@@ -15,8 +15,8 @@ export default function FaqSection({ settings, t }) {
   )
 
   return (
-    <section className="relative overflow-hidden bg-[#F4F6FA] py-16 sm:py-24">
-      <IndustrialBackdrop variant="light" intensity="subtle" />
+    <section className="relative overflow-hidden bg-[#F9F7F1] py-16 sm:py-24">
+      <LightAmbientBackdrop preset="faq" />
       <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-1 items-start gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
         {/* Left Editorial Column with Authentic Shop Visual */}
         <div className="lg:col-span-5">

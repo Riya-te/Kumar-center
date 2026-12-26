@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { getShopOpenStatus } from '../lib/hours'
+import LightAmbientBackdrop from './LightAmbientBackdrop'
 
 export default function StoreInfoStrip({ settings, lang, t }) {
   const [status, setStatus] = useState(() =>
@@ -62,8 +63,9 @@ export default function StoreInfoStrip({ settings, lang, t }) {
   ]
 
   return (
-    <section className="relative bg-white pb-8 pt-6 sm:pb-12 sm:pt-10">
-      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+    <section className="relative overflow-hidden bg-[#FCFAF6] pb-8 pt-6 sm:pb-12 sm:pt-10">
+      <LightAmbientBackdrop preset="strip" />
+      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
           {cards.map(({ Icon, secondaryIcon: SecIcon, title, primary, sub, href, badge }, i) => {
             const inner = (

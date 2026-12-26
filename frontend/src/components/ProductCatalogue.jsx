@@ -12,6 +12,7 @@ import {
 import { useMemo, useRef } from 'react'
 import { isIllustrativeKey, resolveImageSrc } from '../data/media'
 import IllustrativeVisual from './IllustrativeVisual'
+import LightAmbientBackdrop from './LightAmbientBackdrop'
 import OrnamentalDivider from './OrnamentalDivider'
 import ProductCard from './ProductCard'
 
@@ -182,9 +183,10 @@ export default function ProductCatalogue({
   return (
     <section
       id="products"
-      className="indian-lattice relative bg-[#F4F6FA] py-16 sm:py-24"
+      className="relative overflow-hidden bg-[#FAF8F2] py-16 sm:py-24"
     >
-      <div className="mx-auto w-full max-w-7xl space-y-14 px-4 sm:px-6 lg:px-8">
+      <LightAmbientBackdrop preset="catalogue" />
+      <div className="relative z-10 mx-auto w-full max-w-7xl space-y-14 px-4 sm:px-6 lg:px-8">
         {/* Heading */}
         <motion.div
           initial={{ opacity: 0, y: 18 }}

@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Award, ChevronLeft, ChevronRight, Grid, Info, Search, X } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { resolveBrandLogo } from '../data/media'
+import LightAmbientBackdrop from './LightAmbientBackdrop'
 import OrnamentalDivider from './OrnamentalDivider'
 
 // Crisp accent stripe colours for typographic fallback brands
@@ -100,9 +101,10 @@ export default function BrandsSection({ brands, t, onSelectBrand }) {
   return (
     <section
       id="brands"
-      className="relative border-y border-[#DCE4F0] bg-gradient-to-b from-white via-[#F9FBFE] to-white py-14 sm:py-16"
+      className="relative overflow-hidden border-y border-[#E9E2D2] bg-gradient-to-b from-white via-[#FFFEFA] to-white py-14 sm:py-16"
     >
-      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+      <LightAmbientBackdrop preset="brands" />
+      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <p className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE4F0] bg-[#F4F6FA] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#102F68]">

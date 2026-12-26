@@ -100,26 +100,26 @@ export default function IndustrialEnvironment3D({
     // Continuous seamless scrolling blueprint floor grid
     if (gridRef.current) {
       const cell = 10 / 20
-      gridRef.current.position.z = (t * 0.28) % cell
+      gridRef.current.position.z = (t * 0.46) % cell
     }
 
     // Slow counter-rotating wireframe technical rings behind the products
     if (outerRingRef.current) {
-      outerRingRef.current.rotation.z = t * 0.1 + p * 1.4
-      outerRingRef.current.rotation.x = 0.22 + Math.sin(t * 0.25) * 0.06
+      outerRingRef.current.rotation.z = t * 0.16 + p * 1.4
+      outerRingRef.current.rotation.x = 0.22 + Math.sin(t * 0.35) * 0.06
     }
     if (innerRingRef.current) {
-      innerRingRef.current.rotation.z = -t * 0.14 - p * 1.1
-      innerRingRef.current.rotation.y = 0.35 + Math.cos(t * 0.2) * 0.08
+      innerRingRef.current.rotation.z = -t * 0.22 - p * 1.1
+      innerRingRef.current.rotation.y = 0.35 + Math.cos(t * 0.28) * 0.08
     }
     if (arcRef.current) {
-      arcRef.current.rotation.z = t * 0.22
+      arcRef.current.rotation.z = t * 0.34
     }
 
-    // Gentle upward drift on metallic dust cloud
+    // Lively upward drift on metallic dust cloud
     if (dustRef.current) {
-      dustRef.current.rotation.y = t * 0.025 + p * 0.45
-      dustRef.current.position.y = Math.sin(t * 0.3) * 0.18
+      dustRef.current.rotation.y = t * 0.042 + p * 0.45
+      dustRef.current.position.y = Math.sin(t * 0.48) * 0.24
     }
   })
 
@@ -181,11 +181,11 @@ export default function IndustrialEnvironment3D({
       {/* Floating 3D metallic dust particle field */}
       <points ref={dustRef} geometry={dustGeo}>
         <pointsMaterial
-          color="#DCE4F0"
-          size={compact ? 0.036 : 0.032}
+          color="#F5E6B8"
+          size={compact ? 0.056 : 0.052}
           sizeAttenuation
           transparent
-          opacity={0.48}
+          opacity={0.72}
           depthWrite={false}
         />
       </points>

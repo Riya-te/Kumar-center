@@ -13,7 +13,7 @@ import {
 import { useEffect, useState } from 'react'
 import { api, buildMapsUrl, buildWhatsAppLink } from '../lib/api'
 import { getShopOpenStatus } from '../lib/hours'
-import IndustrialBackdrop from './IndustrialBackdrop'
+import LightAmbientBackdrop from './LightAmbientBackdrop'
 import OrnamentalDivider from './OrnamentalDivider'
 
 export default function ContactSection({ settings, lang, t }) {
@@ -70,9 +70,9 @@ export default function ContactSection({ settings, lang, t }) {
   return (
     <section
       id="contact"
-      className="relative overflow-hidden border-t border-[#DCE4F0] bg-white py-16 sm:py-24"
+      className="relative overflow-hidden border-t border-[#EAE2D0] bg-[#FBF9F4] py-16 sm:py-24"
     >
-      <IndustrialBackdrop variant="light" intensity="subtle" />
+      <LightAmbientBackdrop preset="contact" />
       <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-10 max-w-2xl">
           <p className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE4F0] bg-[#F4F6FA] px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#102F68]">

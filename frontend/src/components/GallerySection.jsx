@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Camera, ChevronLeft, ChevronRight, Expand, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { resolveImageSrc } from '../data/media'
+import LightAmbientBackdrop from './LightAmbientBackdrop'
 import OrnamentalDivider from './OrnamentalDivider'
 
 export default function GallerySection({ gallery, t }) {
@@ -44,9 +45,10 @@ export default function GallerySection({ gallery, t }) {
   return (
     <section
       id="gallery"
-      className="relative border-t border-[#DCE4F0] bg-white py-16 sm:py-24"
+      className="relative overflow-hidden border-t border-[#EAE2D0] bg-[#FAF7F0] py-16 sm:py-24"
     >
-      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+      <LightAmbientBackdrop preset="gallery" />
+      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
           <div>
             <p className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE4F0] bg-[#F4F6FA] px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#102F68]">

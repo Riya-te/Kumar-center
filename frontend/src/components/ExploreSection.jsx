@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { ArrowRight, Compass } from 'lucide-react'
 import { MEDIA_MAP } from '../data/media'
+import LightAmbientBackdrop from './LightAmbientBackdrop'
 import OrnamentalDivider from './OrnamentalDivider'
 
 const EXPLORE_ITEMS = [
@@ -80,9 +81,10 @@ export default function ExploreSection({ lang, t, onSelectCategory }) {
   return (
     <section
       aria-labelledby="explore-heading"
-      className="relative bg-white pb-12 pt-14 sm:pb-16 sm:pt-18"
+      className="relative overflow-hidden bg-gradient-to-b from-[#FFFEFB] via-white to-[#FAF7EF] pb-12 pt-14 sm:pb-16 sm:pt-18"
     >
-      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+      <LightAmbientBackdrop preset="departments" />
+      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Heading Row */}
         <motion.div
           initial={{ opacity: 0, y: 16 }}
