@@ -90,23 +90,29 @@ export default function ContactSection({ settings, lang, t }) {
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-5">
-            <div className="rounded-2xl border border-[#DCE4F0] bg-[#F4F6FA] p-5">
-              <div className="flex items-start gap-3.5">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#102F68] text-[#FFC400]">
-                  <MapPin className="h-5 w-5" />
-                </span>
+            {/* 3D-Layered Location Beacon Card */}
+            <div className="group relative overflow-hidden rounded-2xl border border-[#DCE4F0] bg-gradient-to-br from-[#071B3D] via-[#102F68] to-[#173D78] p-5 text-white shadow-[0_20px_40px_-20px_rgba(11,40,96,0.55)]">
+              <div aria-hidden="true" className="architectural-grid pointer-events-none absolute inset-0 opacity-40" />
+              <div className="relative z-10 flex items-start gap-4">
+                <div className="relative flex h-14 w-14 shrink-0 items-center justify-center">
+                  <span aria-hidden="true" className="absolute inset-0 rounded-full border border-[#FFC400]/35 animate-ping" style={{ animationDuration: '3.2s' }} />
+                  <span aria-hidden="true" className="absolute inset-1.5 rounded-full border border-[#FFC400]/50" />
+                  <span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFC400] text-[#102F68] shadow-lg transition-transform duration-300 group-hover:scale-105">
+                    <MapPin className="h-5 w-5" />
+                  </span>
+                </div>
                 <div>
-                  <h3 className="font-display text-sm font-extrabold text-[#102F68]">
+                  <h3 className="font-display text-sm font-extrabold text-[#FFC400]">
                     {t.contact.addressTitle}
                   </h3>
-                  <p className="mt-1 text-sm leading-relaxed text-[#172033]/85">
+                  <p className="mt-1 text-sm leading-relaxed text-[#DCE4F0]">
                     {settings.address}
                   </p>
                   <a
                     href={mapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-[#102F68] shadow-sm transition hover:bg-[#FFC400]"
+                    className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#FFC400] px-3.5 py-1.5 text-xs font-extrabold text-[#102F68] shadow-sm transition hover:bg-[#FFD02C]"
                   >
                     <span>{t.contact.directionsBtn}</span>
                     <ExternalLink className="h-3.5 w-3.5" />

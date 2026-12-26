@@ -94,11 +94,13 @@ export default function GallerySection({ gallery, t }) {
               <motion.figure
                 key={item.id}
                 layout
-                initial={{ opacity: 0, y: 16 }}
+                initial={{ opacity: 0, y: 18 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.15 }}
-                transition={{ duration: 0.45, delay: Math.min(idx * 0.03, 0.25) }}
-                className="group relative break-inside-avoid overflow-hidden rounded-2xl border border-[#DCE4F0] bg-[#F4F6FA] shadow-sm"
+                whileHover={{ y: -4, rotateX: 2.2, rotateY: -1.8 }}
+                style={{ transformPerspective: 900 }}
+                transition={{ duration: 0.42, delay: Math.min(idx * 0.03, 0.25) }}
+                className="group relative break-inside-avoid overflow-hidden rounded-2xl border border-[#DCE4F0] bg-[#F4F6FA] shadow-sm transition-shadow duration-300 hover:border-[#FFC400]/75 hover:shadow-[0_22px_40px_-16px_rgba(16,47,104,0.34)]"
               >
                 <button
                   type="button"

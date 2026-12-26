@@ -60,21 +60,35 @@ export default function Footer({ settings, categories, lang, t, onSelectCategory
 
   return (
     <>
-      <footer className="relative bg-[#0B214B] text-[#DCE4F0]">
-        <div className="h-1.5 w-full bg-gradient-to-r from-[#102F68] via-[#FFC400] to-[#102F68]" />
+      <footer className="relative overflow-hidden bg-gradient-to-b from-[#0B2860] to-[#071B3D] text-[#DCE4F0]">
+        {/* Animated Gold Shimmer Ribbon */}
+        <div
+          aria-hidden="true"
+          className="h-1.5 w-full bg-[linear-gradient(90deg,#102F68,#FFC400,#FFE37D,#FFC400,#102F68)] bg-[length:220%_100%]"
+          style={{ animation: 'goldShimmer 7s ease-in-out infinite' }}
+        />
 
         <div className="mx-auto w-full max-w-7xl px-4 pb-10 pt-14 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12">
             {/* Brand */}
-            <div className="lg:col-span-4">
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.45 }}
+              className="lg:col-span-4"
+            >
               <div className="flex items-center gap-3.5">
-                <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white p-0.5 shadow-lg ring-2 ring-[#FFC400]">
+                <motion.span
+                  whileHover={{ scale: 1.06, rotateZ: -2 }}
+                  className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white p-0.5 shadow-lg ring-2 ring-[#FFC400]"
+                >
                   <img
                     src={MEDIA_MAP.logo}
                     alt={`${settings.businessName} Official Logo`}
                     className="h-full w-full rounded-full object-contain"
                   />
-                </span>
+                </motion.span>
                 <div>
                   <h2 className="font-display text-xl font-extrabold text-white">
                     {settings.businessName}
@@ -106,7 +120,7 @@ export default function Footer({ settings, categories, lang, t, onSelectCategory
                   {t.footer.upiAccepted}
                 </span>
               </div>
-            </div>
+            </motion.div>
 
             {/* Quick Links */}
             <div className="lg:col-span-2">

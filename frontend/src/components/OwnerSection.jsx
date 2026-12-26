@@ -1,4 +1,11 @@
-import { motion } from 'framer-motion'
+import {
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'framer-motion'
 import {
   Calendar,
   GraduationCap,
@@ -6,10 +13,26 @@ import {
   Sprout,
   UserCheck,
 } from 'lucide-react'
+import { useRef } from 'react'
 import { MEDIA_MAP } from '../data/media'
 import OrnamentalDivider from './OrnamentalDivider'
 
 export default function OwnerSection({ settings, lang, t }) {
+  const timelineRef = useRef(null)
+  const reduced = useReducedMotion()
+
+  // Subtle 3D tilt on Birendra Kumar's portrait frame
+  const mx = useMotionValue(0)
+  const my = useMotionValue(0)
+  const rotateX = useSpring(useTransform(my, [-0.5, 0.5], [4, -4]), { stiffness: 160, damping: 22 })
+  const rotateY = useSpring(useTransform(mx, [-0.5, 0.5], [-4.5, 4.5]), { stiffness: 160, damping: 22 })
+
+  // Scroll-linked gold timeline drawing line
+  const { scrollYProgress } = useScroll({
+    target: timelineRef,
+    offset: ['start 80%', 'end 65%'],
+  })
+  const lineScaleY = useSpring(scrollYProgress, { stiffness: 140, damping: 26 })
   const adminParagraphs = String(settings.ownerBio || '')
     .split(/\n{2,}/)
     .map((p) => p.trim())
@@ -38,12 +61,32 @@ export default function OwnerSection({ settings, lang, t }) {
             transition={{ duration: 0.6 }}
             className="lg:sticky lg:top-24 lg:col-span-5"
           >
-            <div className="relative mx-auto max-w-md lg:max-w-none">
+            <div
+              className="relative mx-auto max-w-md lg:max-w-none"
+              style={{ perspective: 1000 }}
+              onMouseMove={(e) => {
+                if (reduced) return
+                const r = e.currentTarget.getBoundingClientRect()
+                mx.set((e.clientX - r.left) / r.width - 0.5)
+                my.set((e.clientY - r.top) / r.height - 0.5)
+              }}
+              onMouseLeave={() => {
+                mx.set(0)
+                my.set(0)
+              }}
+            >
               <div
                 aria-hidden="true"
                 className="absolute -inset-3 rounded-[2rem] bg-gradient-to-br from-[#FFC400]/35 via-transparent to-[#102F68]/20 blur-md"
               />
-              <div className="relative overflow-hidden rounded-3xl border-4 border-white bg-white shadow-[0_28px_60px_-22px_rgba(16,47,104,0.38)]">
+              <motion.div
+                style={{
+                  rotateX: reduced ? 0 : rotateX,
+                  rotateY: reduced ? 0 : rotateY,
+                  transformStyle: 'preserve-3d',
+                }}
+                className="relative overflow-hidden rounded-3xl border-4 border-white bg-white shadow-[0_28px_60px_-22px_rgba(16,47,104,0.38)]"
+              >
                 <div className="aspect-[3/4] overflow-hidden bg-[#172033]">
                   <img
                     src={MEDIA_MAP.ownerBirendra}
@@ -70,7 +113,7 @@ export default function OwnerSection({ settings, lang, t }) {
                     </span>
                   </div>
                 </div>
-              </div>
+              </motion.div>
             </div>
           </motion.div>
 
@@ -148,27 +191,50 @@ export default function OwnerSection({ settings, lang, t }) {
             </div>
 
             {timeline.length > 0 && (
-              <div className="mt-7 rounded-2xl border border-[#DCE4F0] bg-white p-5 sm:p-6">
+              <div
+                ref={timelineRef}
+                className="mt-7 rounded-2xl border border-[#DCE4F0] bg-white p-5 sm:p-6"
+              >
                 <h3 className="font-display mb-4 text-base font-extrabold text-[#102F68]">
                   {t.founder.milestones}
                 </h3>
 
-                <ol className="relative space-y-4 border-l-2 border-[#DCE4F0] pl-5">
-                  {timeline.map((step) => (
-                    <li key={step.id} className="relative">
-                      <span className="absolute -left-[27px] top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full border-2 border-white bg-[#FFC400]" />
-                      <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#102F68]/70">
-                        {step.year}
-                      </p>
-                      <h4 className={`font-display text-sm font-bold text-[#102F68] ${lang === 'hi' ? 'font-hindi' : ''}`}>
-                        {step.title}
-                      </h4>
-                      <p className={`mt-0.5 text-xs leading-relaxed text-[#172033]/75 ${lang === 'hi' ? 'font-hindi' : ''}`}>
-                        {step.description}
-                      </p>
-                    </li>
-                  ))}
-                </ol>
+                <div className="relative pl-5">
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-1 left-0 top-1 w-0.5 rounded-full bg-[#DCE4F0]"
+                  />
+                  {!reduced && (
+                    <motion.span
+                      aria-hidden="true"
+                      style={{ scaleY: lineScaleY, transformOrigin: 'top center' }}
+                      className="absolute bottom-1 left-0 top-1 w-0.5 rounded-full bg-gradient-to-b from-[#FFC400] via-[#173D78] to-[#FFC400]"
+                    />
+                  )}
+                  <ol className="relative space-y-4">
+                    {timeline.map((step, i) => (
+                      <motion.li
+                        key={step.id}
+                        initial={{ opacity: 0, x: reduced ? 0 : 10 }}
+                        whileInView={{ opacity: 1, x: 0 }}
+                        viewport={{ once: true, amount: 0.35 }}
+                        transition={{ duration: 0.35, delay: i * 0.05 }}
+                        className="relative"
+                      >
+                        <span className="absolute -left-[27px] top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full border-2 border-white bg-[#FFC400] shadow-sm" />
+                        <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#102F68]/70">
+                          {step.year}
+                        </p>
+                        <h4 className={`font-display text-sm font-bold text-[#102F68] ${lang === 'hi' ? 'font-hindi' : ''}`}>
+                          {step.title}
+                        </h4>
+                        <p className={`mt-0.5 text-xs leading-relaxed text-[#172033]/75 ${lang === 'hi' ? 'font-hindi' : ''}`}>
+                          {step.description}
+                        </p>
+                      </motion.li>
+                    ))}
+                  </ol>
+                </div>
               </div>
             )}
 
