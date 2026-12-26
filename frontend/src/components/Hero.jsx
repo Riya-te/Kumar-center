@@ -8,51 +8,70 @@ import {
 } from 'framer-motion'
 import {
   ArrowRight,
+  Clock,
   Droplets,
   MapPin,
   PaintRoller,
-  ShieldCheck,
+  Search,
   Wrench,
   Zap,
 } from 'lucide-react'
-import { lazy, Suspense, useRef } from 'react'
-import { BUSINESS, MEDIA } from '../data/business'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { MEDIA_MAP } from '../data/media'
+import { getShopOpenStatus } from '../lib/hours'
 
 const Hero3DAccent = lazy(() => import('./Hero3DAccent'))
 
-const DEPARTMENT_CHIPS = [
+const PILLARS = [
   { label: 'Hardware', Icon: Wrench },
   { label: 'Electrical', Icon: Zap },
   { label: 'Plumbing', Icon: Droplets },
   { label: 'Paints & Utility', Icon: PaintRoller },
 ]
 
-export default function Hero() {
+export default function Hero({
+  settings,
+  products,
+  categories,
+  lang,
+  onSelectProduct,
+  onJumpToCategory,
+  onJumpToSearch,
+}) {
   const heroRef = useRef(null)
   const shouldReduceMotion = useReducedMotion()
+  const [query, setQuery] = useState('')
+  const [focused, setFocused] = useState(false)
+  const [status, setStatus] = useState(() =>
+    getShopOpenStatus(settings.openHour, settings.closeHour),
+  )
 
-  // Continuous scroll-based parallax depth for layered real photography
+  // Refresh IST open/closed clock every minute
+  useEffect(() => {
+    const tick = () =>
+      setStatus(getShopOpenStatus(settings.openHour, settings.closeHour))
+    tick()
+    const id = setInterval(tick, 60_000)
+    return () => clearInterval(id)
+  }, [settings.openHour, settings.closeHour])
+
+  // Continuous parallax depth on scroll
   const { scrollYProgress } = useScroll({
     target: heroRef,
     offset: ['start start', 'end start'],
   })
+  const mainY = useTransform(scrollYProgress, [0, 1], [0, shouldReduceMotion ? 0 : 48])
+  const sideY = useTransform(scrollYProgress, [0, 1], [0, shouldReduceMotion ? 0 : -34])
+  const accentY = useTransform(scrollYProgress, [0, 1], [0, shouldReduceMotion ? 0 : 28])
 
-  const mainCardY = useTransform(scrollYProgress, [0, 1], [0, shouldReduceMotion ? 0 : 48])
-  const secondaryCardY = useTransform(
-    scrollYProgress,
-    [0, 1],
-    [0, shouldReduceMotion ? 0 : -36],
-  )
-  const accentCardY = useTransform(scrollYProgress, [0, 1], [0, shouldReduceMotion ? 0 : 28])
-
-  // Subtle pointer-driven 3D tilt on the layered photo composition (desktop only feel)
+  // Subtle 3D tilt on desktop pointer
   const mouseX = useMotionValue(0)
   const mouseY = useMotionValue(0)
-  const smoothRotateX = useSpring(useTransform(mouseY, [-0.5, 0.5], [4.5, -4.5]), {
+  const rotateX = useSpring(useTransform(mouseY, [-0.5, 0.5], [4.5, -4.5]), {
     stiffness: 160,
     damping: 22,
   })
-  const smoothRotateY = useSpring(useTransform(mouseX, [-0.5, 0.5], [-5.5, 5.5]), {
+  const rotateY = useSpring(useTransform(mouseX, [-0.5, 0.5], [-5.5, 5.5]), {
     stiffness: 160,
     damping: 22,
   })
@@ -60,10 +79,8 @@ export default function Hero() {
   const handleMouseMove = (e) => {
     if (shouldReduceMotion) return
     const rect = e.currentTarget.getBoundingClientRect()
-    const x = (e.clientX - rect.left) / rect.width - 0.5
-    const y = (e.clientY - rect.top) / rect.height - 0.5
-    mouseX.set(x)
-    mouseY.set(y)
+    mouseX.set((e.clientX - rect.left) / rect.width - 0.5)
+    mouseY.set((e.clientY - rect.top) / rect.height - 0.5)
   }
 
   const handleMouseLeave = () => {
@@ -71,32 +88,55 @@ export default function Hero() {
     mouseY.set(0)
   }
 
-  const scrollToSection = (selector) => {
-    const el = document.querySelector(selector)
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const suggestions = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return { cats: [], prods: [] }
+    const cats = categories
+      .filter(
+        (c) =>
+          c.name.toLowerCase().includes(q) ||
+          (c.hindiName || '').toLowerCase().includes(q),
+      )
+      .slice(0, 3)
+    const prods = products
+      .filter(
+        (p) =>
+          p.name.toLowerCase().includes(q) ||
+          (p.brand || '').toLowerCase().includes(q) ||
+          (p.description || '').toLowerCase().includes(q),
+      )
+      .slice(0, 4)
+    return { cats, prods }
+  }, [query, categories, products])
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault()
+    if (!query.trim()) {
+      document.querySelector('#products')?.scrollIntoView({ behavior: 'smooth' })
+      return
+    }
+    setFocused(false)
+    onJumpToSearch?.(query.trim())
   }
 
   return (
     <section
       id="home"
       ref={heroRef}
-      className="relative overflow-hidden bg-[#102F68] pt-24 pb-16 text-white sm:pt-28 sm:pb-20 lg:min-h-[92svh] lg:pt-32 lg:pb-24"
+      className="relative overflow-hidden bg-[#102F68] pb-16 pt-28 text-white sm:pb-20 sm:pt-32 lg:min-h-[92svh] lg:pb-24 lg:pt-36"
     >
-      {/* Architectural Layered Background */}
+      {/* Layered Architectural Navy Depth */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_60%_at_75%_25%,rgba(26,66,138,0.92),transparent_68%),radial-gradient(ellipse_60%_50%_at_15%_85%,rgba(255,196,0,0.12),transparent_65%),linear-gradient(155deg,#102F68_0%,#0B214B_100%)]"
-      />
-      <div aria-hidden="true" className="architectural-grid pointer-events-none absolute inset-0 opacity-75" />
-
-      {/* Subtle ambient glow shapes */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -left-28 top-24 h-72 w-72 rounded-full bg-[#FFC400]/10 blur-3xl"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_60%_at_75%_25%,rgba(26,66,138,0.95),transparent_68%),radial-gradient(ellipse_55%_45%_at_12%_88%,rgba(255,196,0,0.14),transparent_65%),linear-gradient(155deg,#102F68_0%,#0B214B_100%)]"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-24 right-1/4 h-80 w-80 rounded-full bg-[#DCE4F0]/10 blur-3xl"
+        className="architectural-grid pointer-events-none absolute inset-0 opacity-75"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-24 top-28 h-72 w-72 rounded-full bg-[#FFC400]/12 blur-3xl"
       />
 
       {/* Lightweight Desktop 3D Hardware Accent */}
@@ -107,107 +147,191 @@ export default function Hero() {
       <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-8">
         {/* Left Editorial Column */}
         <div className="lg:col-span-6">
-          {/* Heritage Pill Badge */}
+          {/* Heritage + Live IST Status Badges */}
           <motion.div
-            initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 14 }}
+            initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-            className="inline-flex flex-wrap items-center gap-2 rounded-full border border-[#FFC400]/40 bg-[#FFC400]/12 px-4 py-1.5 backdrop-blur-sm"
+            transition={{ duration: 0.5 }}
+            className="flex flex-wrap items-center gap-2.5"
           >
-            <span className="h-2 w-2 rounded-full bg-[#FFC400]" />
-            <span className="text-xs font-bold uppercase tracking-[0.14em] text-[#FFC400]">
-              {BUSINESS.tagline}
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#FFC400]/45 bg-[#FFC400]/15 px-3.5 py-1.5 backdrop-blur-sm">
+              <span className="h-2 w-2 rounded-full bg-[#FFC400]" />
+              <span className="text-xs font-bold uppercase tracking-[0.12em] text-[#FFC400]">
+                {settings.tagline}
+              </span>
+            </span>
+
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold backdrop-blur-sm ${
+                status.isOpen
+                  ? 'border-emerald-300/40 bg-emerald-500/15 text-emerald-200'
+                  : 'border-amber-200/35 bg-white/10 text-[#DCE4F0]'
+              }`}
+              title={`Local time in Asia/Kolkata: ${status.displayTime}`}
+            >
+              <Clock className="h-3.5 w-3.5" />
+              <span>{status.label}</span>
+              <span className="hidden opacity-75 sm:inline">· {status.detail}</span>
             </span>
           </motion.div>
 
-          {/* Subtle Hindi & Location Eyebrow */}
+          {/* Hindi Brand Eyebrow */}
           <motion.p
-            initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 14 }}
+            initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-5 flex flex-wrap items-center gap-2 text-sm font-medium text-[#DCE4F0]"
+            transition={{ duration: 0.5, delay: 0.08 }}
+            className="font-hindi mt-4 flex flex-wrap items-center gap-2 text-sm font-semibold text-[#FFC400]/95 sm:text-base"
           >
-            <span className="font-hindi text-base font-semibold text-white">
-              {BUSINESS.hindiName}
-            </span>
-            <span aria-hidden="true" className="text-[#FFC400]">
-              ·
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <MapPin className="h-3.5 w-3.5 text-[#FFC400]" />
-              {BUSINESS.locationShort}
-            </span>
+            <span>{settings.hindiBanner}</span>
           </motion.p>
 
-          {/* Primary Display Headline */}
+          {/* Display Headline */}
           <motion.h1
-            initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 20 }}
+            initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 18 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
-            className="font-display mt-4 text-[2.25rem] font-extrabold leading-[1.08] tracking-[-0.03em] text-white sm:text-5xl lg:text-[3.5rem] xl:text-[3.85rem]"
+            transition={{ duration: 0.6, delay: 0.14 }}
+            className={`font-display mt-3 text-[2.2rem] font-extrabold leading-[1.08] tracking-[-0.03em] text-white sm:text-5xl lg:text-[3.4rem] ${
+              lang === 'hi' ? 'font-hindi' : ''
+            }`}
           >
-            Everything Your{' '}
-            <span className="relative inline-block text-[#FFC400]">
-              Home &amp; Project
-              <span
-                aria-hidden="true"
-                className="absolute -bottom-1 left-0 right-0 h-1 rounded-full bg-[#FFC400]/35"
-              />
-            </span>{' '}
-            Needs.
+            {lang === 'hi' ? (
+              <>
+                घर और निर्माण की{' '}
+                <span className="text-[#FFC400]">हर ज़रूरत</span> का भरोसेमंद
+                ठिकाना।
+              </>
+            ) : (
+              settings.heroHeadline
+            )}
           </motion.h1>
 
-          {/* Supporting Copy */}
           <motion.p
-            initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 16 }}
+            initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 14 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-6 max-w-xl text-base leading-relaxed text-[#DCE4F0] sm:text-lg"
+            transition={{ duration: 0.55, delay: 0.22 }}
+            className="mt-4 max-w-xl text-base leading-relaxed text-[#DCE4F0] sm:text-lg"
           >
-            {BUSINESS.heroSubtext}
+            {settings.heroSubtext}
           </motion.p>
 
-          {/* Primary & Secondary Actions */}
+          {/* Integrated Product Search with Autocomplete */}
           <motion.div
-            initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 16 }}
+            initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 14 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.34, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-8 flex flex-col gap-3.5 sm:flex-row sm:items-center"
+            transition={{ duration: 0.55, delay: 0.28 }}
+            className="relative mt-6 max-w-lg"
           >
-            <motion.button
-              type="button"
-              onClick={() => scrollToSection('#products')}
-              whileHover={{ y: -2 }}
-              whileTap={{ scale: 0.98 }}
-              className="group inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-xl bg-[#FFC400] px-7 text-sm font-bold text-[#102F68] shadow-[0_14px_30px_-10px_rgba(255,196,0,0.6)] transition-colors hover:bg-[#FFD02C] sm:text-base"
-            >
-              <span>Explore Products</span>
-              <ArrowRight className="h-4.5 w-4.5 transition-transform duration-200 group-hover:translate-x-1" />
-            </motion.button>
+            <form onSubmit={handleSearchSubmit} className="relative flex items-center">
+              <Search className="pointer-events-none absolute left-4 h-4.5 w-4.5 text-[#102F68]/60" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onFocus={() => setFocused(true)}
+                onBlur={() => setTimeout(() => setFocused(false), 180)}
+                placeholder="Search fans, paints, switches, pipes, bolts..."
+                aria-label="Search products and categories"
+                className="h-13 w-full rounded-xl border border-white/30 bg-white pl-11 pr-24 text-sm font-medium text-[#172033] shadow-xl placeholder:text-[#172033]/50 focus:border-[#FFC400] focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="absolute right-1.5 inline-flex h-10 items-center justify-center rounded-lg bg-[#102F68] px-4 text-xs font-bold text-[#FFC400] transition hover:bg-[#1A428A]"
+              >
+                Search
+              </button>
+            </form>
 
-            <motion.button
-              type="button"
-              onClick={() => scrollToSection('#contact')}
-              whileHover={{ y: -2 }}
-              whileTap={{ scale: 0.98 }}
-              className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/[0.07] px-7 text-sm font-semibold text-white backdrop-blur-sm transition-colors hover:border-[#FFC400]/60 hover:bg-white/[0.13] sm:text-base"
-            >
-              <span>Contact Us</span>
-            </motion.button>
+            {focused &&
+              query.trim().length > 0 &&
+              (suggestions.cats.length > 0 || suggestions.prods.length > 0) && (
+                <div className="absolute left-0 right-0 top-[calc(100%+8px)] z-30 overflow-hidden rounded-xl border border-[#DCE4F0] bg-white text-[#172033] shadow-2xl">
+                  {suggestions.cats.length > 0 && (
+                    <div className="border-b border-[#DCE4F0] p-2">
+                      <p className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#102F68]/60">
+                        Categories
+                      </p>
+                      {suggestions.cats.map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onMouseDown={() => onJumpToCategory?.(c.slug)}
+                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm font-semibold text-[#102F68] hover:bg-[#F4F6FA]"
+                        >
+                          <span>{c.name}</span>
+                          <span className="font-hindi text-xs text-[#172033]/55">
+                            {c.hindiName}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {suggestions.prods.length > 0 && (
+                    <div className="p-2">
+                      <p className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#102F68]/60">
+                        Products
+                      </p>
+                      {suggestions.prods.map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onMouseDown={() => onSelectProduct?.(p)}
+                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm hover:bg-[#F4F6FA]"
+                        >
+                          <span className="font-medium text-[#172033]">
+                            {p.name}
+                          </span>
+                          {p.brand && (
+                            <span className="rounded bg-[#F4F6FA] px-2 py-0.5 text-[11px] font-semibold text-[#102F68]">
+                              {p.brand.split('/')[0].trim()}
+                            </span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
           </motion.div>
 
-          {/* Department Pillars Echoing Official Logo */}
+          {/* Actions */}
+          <motion.div
+            initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, delay: 0.34 }}
+            className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center"
+          >
+            <a
+              href="#products"
+              className="group inline-flex min-h-[50px] items-center justify-center gap-2 rounded-xl bg-[#FFC400] px-6 text-sm font-bold text-[#102F68] shadow-[0_14px_30px_-10px_rgba(255,196,0,0.6)] transition hover:-translate-y-0.5 hover:bg-[#FFD02C] sm:text-base"
+            >
+              <span>{lang === 'hi' ? 'उत्पाद देखें' : 'Explore Products'}</span>
+              <ArrowRight className="h-4.5 w-4.5 transition-transform group-hover:translate-x-1" />
+            </a>
+
+            <a
+              href="#bulk"
+              className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/[0.08] px-6 text-sm font-semibold text-white backdrop-blur-sm transition hover:border-[#FFC400]/60 hover:bg-white/[0.15] sm:text-base"
+            >
+              <span>{lang === 'hi' ? 'बल्क पूछताछ' : 'Bulk & Project Enquiry'}</span>
+            </a>
+          </motion.div>
+
+          {/* Location + Department Strip */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: 0.7, delay: 0.48 }}
-            className="mt-10 border-t border-white/12 pt-6"
+            transition={{ duration: 0.65, delay: 0.44 }}
+            className="mt-8 border-t border-white/12 pt-5"
           >
-            <div className="flex flex-wrap items-center gap-2.5">
-              {DEPARTMENT_CHIPS.map(({ label, Icon }) => (
+            <p className="mb-3 flex items-center gap-1.5 text-xs font-medium text-[#DCE4F0]">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#FFC400]" />
+              <span>{settings.address}</span>
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {PILLARS.map(({ label, Icon }) => (
                 <span
                   key={label}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.06] px-3 py-1.5 text-xs font-medium text-[#DCE4F0]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.06] px-2.5 py-1 text-xs font-medium text-[#DCE4F0]"
                 >
                   <Icon className="h-3.5 w-3.5 text-[#FFC400]" />
                   {label}
@@ -217,7 +341,7 @@ export default function Hero() {
           </motion.div>
         </div>
 
-        {/* Right Layered Real Photography Showcase */}
+        {/* Right Layered Real Photo Showcase */}
         <div
           className="perspective-1200 relative lg:col-span-6"
           onMouseMove={handleMouseMove}
@@ -225,58 +349,61 @@ export default function Hero() {
         >
           <motion.div
             style={{
-              rotateX: shouldReduceMotion ? 0 : smoothRotateX,
-              rotateY: shouldReduceMotion ? 0 : smoothRotateY,
+              rotateX: shouldReduceMotion ? 0 : rotateX,
+              rotateY: shouldReduceMotion ? 0 : rotateY,
             }}
-            className="preserve-3d relative mx-auto w-full max-w-xl pb-8 pt-4 sm:pb-14 sm:pt-6 lg:max-w-none"
+            className="preserve-3d relative mx-auto w-full max-w-xl pb-8 pt-6 sm:pb-14 sm:pt-8 lg:max-w-none"
           >
-            {/* Primary Storefront Photo (Real Cropped Exterior) */}
+            {/* Main Storefront Photo */}
             <motion.div
-              style={{ y: mainCardY }}
-              initial={{ opacity: 0, scale: 0.96, y: shouldReduceMotion ? 0 : 24 }}
+              style={{ y: mainY }}
+              initial={{ opacity: 0, scale: 0.96, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ duration: 0.75, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
-              className="relative overflow-hidden rounded-2xl border border-white/20 bg-[#0B214B] shadow-[0_32px_68px_-20px_rgba(4,14,34,0.8)]"
+              transition={{ duration: 0.7, delay: 0.16 }}
+              className="relative overflow-hidden rounded-2xl border border-white/25 bg-[#0B214B] shadow-[0_32px_68px_-20px_rgba(4,14,34,0.85)]"
             >
-              {/* Crisp Gold Top Accent Line */}
               <div className="h-1 w-full bg-gradient-to-r from-[#FFC400] via-[#FFE066] to-[#FFC400]" />
-
               <div className="relative aspect-[16/10] w-full overflow-hidden">
                 <img
-                  src={MEDIA.exteriorHero}
-                  alt="Kumar Center storefront in Getalsud Bazar, Angara, Ranchi"
-                  className="h-full w-full object-cover object-center brightness-[1.05] contrast-[1.04] saturate-[1.06] transition-transform duration-700 hover:scale-[1.03]"
+                  src={MEDIA_MAP.exteriorHero}
+                  alt="Kumar Center storefront at Getalsud Bazar, Angara, Ranchi"
+                  className="h-full w-full object-cover brightness-[1.05] contrast-[1.04] saturate-[1.06] transition-transform duration-700 hover:scale-[1.03]"
                 />
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0B214B]/85 via-[#0B214B]/30 to-transparent"
                 />
-                <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 sm:bottom-4 sm:left-4 sm:right-4">
-                  <div className="rounded-lg border border-white/15 bg-[#0B214B]/75 px-3 py-1.5 backdrop-blur-md">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#FFC400]">
-                      Real Storefront
+                <div className="absolute bottom-3 left-3 flex items-center gap-2.5 rounded-xl border border-white/15 bg-[#0B214B]/80 px-3 py-2 backdrop-blur-md sm:bottom-4 sm:left-4">
+                  <img
+                    src={MEDIA_MAP.logo}
+                    alt="Official Kumar Center Logo"
+                    className="h-9 w-9 rounded-full bg-white p-0.5 object-contain"
+                  />
+                  <div className="leading-tight">
+                    <p className="font-hindi text-xs font-bold text-[#FFC400]">
+                      {settings.hindiName}
                     </p>
-                    <p className="text-xs font-medium text-white">
-                      Getalsud Bazar · PIN {BUSINESS.pinCode}
+                    <p className="text-[11px] font-medium text-white">
+                      Getalsud Bazar · PIN {settings.pinCode}
                     </p>
                   </div>
                 </div>
               </div>
             </motion.div>
 
-            {/* Layered Secondary Interior Card (Real Shop Interior) */}
+            {/* Layered Interior Stock Card */}
             <motion.div
-              style={{ y: secondaryCardY }}
-              initial={{ opacity: 0, x: shouldReduceMotion ? 0 : -24, y: shouldReduceMotion ? 0 : 28 }}
+              style={{ y: sideY }}
+              initial={{ opacity: 0, x: -20, y: 26 }}
               animate={{ opacity: 1, x: 0, y: 0 }}
-              transition={{ duration: 0.75, delay: 0.36, ease: [0.22, 1, 0.36, 1] }}
-              className="relative z-20 -mt-6 ml-3 w-[56%] overflow-hidden rounded-2xl border-2 border-white/90 bg-white shadow-[0_24px_48px_-14px_rgba(4,14,34,0.65)] sm:-mt-14 sm:ml-6 sm:w-[44%]"
+              transition={{ duration: 0.7, delay: 0.34 }}
+              className="relative z-20 -mt-7 ml-3 w-[56%] overflow-hidden rounded-2xl border-2 border-white bg-white shadow-[0_24px_48px_-14px_rgba(4,14,34,0.65)] sm:-mt-14 sm:ml-6 sm:w-[44%]"
             >
               <div className="relative aspect-[4/3] overflow-hidden">
                 <img
-                  src={MEDIA.interiorShop}
-                  alt="Inside view of stocked hardware and electrical shelves at Kumar Center"
-                  className="h-full w-full object-cover object-center brightness-[1.05] contrast-[1.04]"
+                  src={MEDIA_MAP.interiorShop}
+                  alt="Stocked interior shelves at Kumar Center"
+                  className="h-full w-full object-cover brightness-[1.05] contrast-[1.04]"
                 />
               </div>
               <div className="flex items-center justify-between bg-white px-3 py-2 text-[#102F68]">
@@ -287,40 +414,42 @@ export default function Hero() {
               </div>
             </motion.div>
 
-            {/* Floating Heritage Trust Stamp (Top Right) */}
+            {/* Official Logo Medallion Stamp (Top Right) */}
             <motion.div
-              style={{ y: accentCardY }}
-              initial={{ opacity: 0, scale: 0.9, y: shouldReduceMotion ? 0 : -14 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ duration: 0.65, delay: 0.45, ease: [0.22, 1, 0.36, 1] }}
-              className="absolute right-2 top-0 z-20 flex items-center gap-2.5 rounded-2xl border border-[#DCE4F0]/90 bg-white px-3.5 py-2.5 text-[#102F68] shadow-[0_18px_36px_-12px_rgba(4,14,34,0.5)] sm:-right-2 sm:top-2 sm:px-4"
+              style={{ y: accentY }}
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.6, delay: 0.42 }}
+              className="absolute right-2 top-0 z-20 flex items-center gap-2.5 rounded-2xl border border-[#DCE4F0] bg-white px-3 py-2 text-[#102F68] shadow-[0_18px_36px_-12px_rgba(4,14,34,0.55)] sm:-right-2 sm:top-2 sm:px-3.5"
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#102F68] text-[#FFC400]">
-                <ShieldCheck className="h-4.5 w-4.5" />
-              </span>
+              <img
+                src={MEDIA_MAP.logo}
+                alt="Kumar Center Emblem"
+                className="h-11 w-11 rounded-full object-contain sm:h-12 sm:w-12"
+              />
               <div className="leading-tight">
                 <p className="font-display text-xs font-extrabold sm:text-sm">
-                  Since {BUSINESS.established}
+                  Since {settings.established}
                 </p>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-[#172033]/60">
-                  Trusted Local Store
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#172033]/60">
+                  Trusted Store
                 </p>
               </div>
             </motion.div>
 
-            {/* Subtle Electrical Shelf Detail Card (Bottom Right, Tablet/Desktop) */}
+            {/* Secondary Real Product Shelf Preview */}
             <motion.div
-              style={{ y: accentCardY }}
-              initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 20 }}
+              style={{ y: accentY }}
+              initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.75, delay: 0.52, ease: [0.22, 1, 0.36, 1] }}
-              className="absolute bottom-2 right-2 z-10 hidden w-[36%] overflow-hidden rounded-xl border border-white/80 bg-white shadow-[0_20px_42px_-12px_rgba(4,14,34,0.55)] sm:block"
+              transition={{ duration: 0.7, delay: 0.5 }}
+              className="absolute bottom-2 right-2 z-10 hidden w-[36%] overflow-hidden rounded-xl border border-white/85 bg-white shadow-[0_20px_42px_-12px_rgba(4,14,34,0.55)] sm:block"
             >
               <div className="relative aspect-[16/10] overflow-hidden">
                 <img
-                  src={MEDIA.electricalShowcase}
-                  alt="Electrical wires, switches, and sockets stocked at Kumar Center"
-                  className="h-full w-full object-cover object-center brightness-[1.03]"
+                  src={MEDIA_MAP.paintShowcase}
+                  alt="Asian Paints shelf at Kumar Center"
+                  className="h-full w-full object-cover"
                 />
               </div>
             </motion.div>
@@ -328,17 +457,11 @@ export default function Hero() {
         </div>
       </div>
 
-      {/* Crisp Architectural Transition Edge into White Foundation */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-white/5 to-transparent"
-      />
+      {/* Crisp Diagonal Cut into White Page Body */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 -bottom-px h-10 bg-white"
-        style={{
-          clipPath: 'polygon(0 72%, 100% 0, 100% 100%, 0% 100%)',
-        }}
+        style={{ clipPath: 'polygon(0 72%, 100% 0, 100% 100%, 0% 100%)' }}
       />
     </section>
   )

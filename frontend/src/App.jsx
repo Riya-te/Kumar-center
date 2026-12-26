@@ -1,38 +1,18 @@
 import { MotionConfig } from 'framer-motion'
-import { useState } from 'react'
-import FoundationBand from './components/FoundationBand'
-import Hero from './components/Hero'
-import Navbar from './components/Navbar'
-import WhatsAppModal from './components/WhatsAppModal'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import AdminPage from './pages/AdminPage'
+import HomePage from './pages/HomePage'
 
 function App() {
-  const [waModalState, setWaModalState] = useState({
-    isOpen: false,
-    productName: '',
-  })
-
-  const openWhatsAppModal = (productName = '') => {
-    setWaModalState({ isOpen: true, productName })
-  }
-
-  const closeWhatsAppModal = () => {
-    setWaModalState((prev) => ({ ...prev, isOpen: false }))
-  }
-
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-svh bg-white text-[#172033]">
-        <Navbar onOpenWhatsApp={() => openWhatsAppModal()} />
-        <main>
-          <Hero />
-          <FoundationBand onOpenWhatsApp={() => openWhatsAppModal()} />
-        </main>
-        <WhatsAppModal
-          isOpen={waModalState.isOpen}
-          productName={waModalState.productName}
-          onClose={closeWhatsAppModal}
-        />
-      </div>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/admin" element={<AdminPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
     </MotionConfig>
   )
 }
