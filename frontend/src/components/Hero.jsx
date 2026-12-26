@@ -44,6 +44,7 @@ export default function Hero({
   const shouldReduceMotion = useReducedMotion()
   const [query, setQuery] = useState('')
   const [focused, setFocused] = useState(false)
+  const [heroPointer, setHeroPointer] = useState({ x: 0, y: 0 })
   const [status, setStatus] = useState(() =>
     getShopOpenStatus(settings.openHour, settings.closeHour),
   )
@@ -125,12 +126,21 @@ export default function Hero({
     <section
       id="home"
       ref={heroRef}
-      className="relative overflow-hidden bg-[#102F68] pb-16 pt-28 text-white sm:pb-20 sm:pt-32 lg:min-h-[92svh] lg:pb-24 lg:pt-36"
+      onMouseMove={(e) => {
+        if (shouldReduceMotion) return
+        const r = e.currentTarget.getBoundingClientRect()
+        setHeroPointer({
+          x: (e.clientX - r.left) / r.width - 0.5,
+          y: (e.clientY - r.top) / r.height - 0.5,
+        })
+      }}
+      onMouseLeave={() => setHeroPointer({ x: 0, y: 0 })}
+      className="relative overflow-hidden bg-[#102D59] pb-16 pt-28 text-white sm:pb-20 sm:pt-32 lg:min-h-[92svh] lg:pb-24 lg:pt-36"
     >
-      {/* Layered Architectural Navy Depth */}
+      {/* Layered Architectural Navy Depth (#102D59 → #173D78) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_60%_at_75%_25%,rgba(26,66,138,0.95),transparent_68%),radial-gradient(ellipse_55%_45%_at_12%_88%,rgba(255,196,0,0.14),transparent_65%),linear-gradient(155deg,#102F68_0%,#0B214B_100%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_60%_at_75%_25%,rgba(23,61,120,0.95),transparent_68%),radial-gradient(ellipse_55%_45%_at_12%_88%,rgba(255,196,0,0.14),transparent_65%),linear-gradient(155deg,#102D59_0%,#0B214B_100%)]"
       />
       <div
         aria-hidden="true"
@@ -141,8 +151,8 @@ export default function Hero({
         className="pointer-events-none absolute -left-24 top-28 h-72 w-72 rounded-full bg-[#FFC400]/12 blur-3xl"
       />
 
-      {/* Subtle floating 3D hardware-inspired accents around left hero space */}
-      <HeroFloatingObjects />
+      {/* Subtle floating 3D hardware-inspired accents with mouse parallax */}
+      <HeroFloatingObjects pointer={heroPointer} />
 
       {/* Lightweight Desktop 3D Hardware Accent */}
       <Suspense fallback={null}>
@@ -196,16 +206,44 @@ export default function Hero({
             </span>
           </motion.p>
 
-          {/* Display Headline */}
+          {/* Three-Part Art-Directed Display Headline */}
           <motion.h1
             initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 18 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.14 }}
-            className={`font-display mt-3 text-[2.2rem] font-extrabold leading-[1.1] tracking-[-0.03em] text-white sm:text-5xl lg:text-[3.4rem] ${
+            transition={{ duration: 0.65, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
+            className={`group font-display mt-3 text-[2.25rem] font-extrabold leading-[1.09] tracking-[-0.028em] text-white sm:text-5xl lg:text-[3.55rem] ${
               lang === 'hi' ? 'font-hindi tracking-normal' : ''
             }`}
           >
-            {lang === 'hi' ? t.hero.headline : settings.heroHeadline}
+            {lang === 'hi' ? (
+              <>
+                <span className="text-white">घर और निर्माण की </span>
+                <span className="relative inline-block pb-1">
+                  <span className="gold-shimmer-text transition-all duration-300">
+                    हर ज़रूरत
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-0 left-0 h-[3px] w-full origin-left rounded-full bg-gradient-to-r from-[#FFC400] via-[#FFE37D] to-[#FFC400] transition-transform duration-300 group-hover:scale-x-105"
+                  />
+                </span>
+                <span className="text-white"> का भरोसेमंद ठिकाना।</span>
+              </>
+            ) : (
+              <>
+                <span className="text-white">Everything Your </span>
+                <span className="relative inline-block pb-1">
+                  <span className="gold-shimmer-text transition-all duration-300">
+                    Home &amp; Project
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-0 left-0 h-[3px] w-full origin-left rounded-full bg-gradient-to-r from-[#FFC400] via-[#FFE37D] to-[#FFC400] transition-all duration-300 group-hover:scale-x-[1.03] group-hover:brightness-110"
+                  />
+                </span>
+                <span className="text-white"> Needs.</span>
+              </>
+            )}
           </motion.h1>
 
           <motion.p
@@ -365,8 +403,12 @@ export default function Hero({
               initial={{ opacity: 0, scale: 0.96, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               transition={{ duration: 0.7, delay: 0.16 }}
-              className="relative overflow-hidden rounded-2xl border border-white/25 bg-[#0B214B] shadow-[0_32px_68px_-20px_rgba(4,14,34,0.85)]"
+              className="relative overflow-hidden rounded-2xl border border-[#FFC400]/35 bg-[#0B214B] p-1 shadow-[0_34px_72px_-20px_rgba(4,14,34,0.88)]"
             >
+              {/* Delicate gold corner signature brackets */}
+              <span aria-hidden="true" className="pointer-events-none absolute left-2.5 top-2.5 z-20 h-5 w-5 border-l-2 border-t-2 border-[#FFC400]" />
+              <span aria-hidden="true" className="pointer-events-none absolute bottom-2.5 right-2.5 z-20 h-5 w-5 border-b-2 border-r-2 border-[#FFC400]" />
+              <div className="relative overflow-hidden rounded-xl">
               <div className="h-1 w-full bg-gradient-to-r from-[#FFC400] via-[#FFE066] to-[#FFC400]" />
               <div className="relative aspect-[16/10] w-full overflow-hidden">
                 <img
@@ -393,6 +435,7 @@ export default function Hero({
                     </p>
                   </div>
                 </div>
+              </div>
               </div>
             </motion.div>
 

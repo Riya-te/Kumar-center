@@ -34,10 +34,13 @@ import brandDuracell from '../assets/images/brands/duracell.svg'
 import brandBajaj from '../assets/images/brands/bajaj.svg'
 import brandAnchor from '../assets/images/brands/anchor.svg'
 import brandSurya from '../assets/images/brands/surya.svg'
+import brandBerger from '../assets/images/brands/berger.png'
+import brandPrestige from '../assets/images/brands/prestige.svg'
 
 export const BRAND_LOGO_MAP = {
   'asian paints': brandAsianPaints,
   bosch: brandBosch,
+  berger: brandBerger,
   havells: brandHavells,
   godrej: brandGodrej,
   orient: brandOrient,
@@ -45,6 +48,7 @@ export const BRAND_LOGO_MAP = {
   duracell: brandDuracell,
   bajaj: brandBajaj,
   anchor: brandAnchor,
+  prestige: brandPrestige,
   surya: brandSurya,
 }
 

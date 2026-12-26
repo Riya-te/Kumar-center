@@ -3,6 +3,7 @@ import BrandLoader from '../components/BrandLoader'
 import BrandsSection from '../components/BrandsSection'
 import BulkEnquirySection from '../components/BulkEnquirySection'
 import ContactSection from '../components/ContactSection'
+import ExploreSection from '../components/ExploreSection'
 import FaqSection from '../components/FaqSection'
 import Footer from '../components/Footer'
 import GallerySection from '../components/GallerySection'
@@ -15,6 +16,7 @@ import {
   FloatingActions,
   ProductDetailModal,
 } from '../components/ProductModals'
+import ScrollProgressBar from '../components/ScrollProgressBar'
 import StoreInfoStrip from '../components/StoreInfoStrip'
 import { FALLBACK_SITE_DATA } from '../data/fallbackData'
 import { TRANSLATIONS } from '../i18n/translations'
@@ -239,6 +241,7 @@ export default function HomePage() {
   return (
     <div className="min-h-svh bg-white text-[#172033]">
       <BrandLoader />
+      <ScrollProgressBar />
 
       <Navbar
         settings={siteData.settings}
@@ -259,6 +262,12 @@ export default function HomePage() {
           onSelectProduct={handleOpenDetail}
           onJumpToCategory={jumpToCategory}
           onJumpToSearch={jumpToSearch}
+        />
+
+        <ExploreSection
+          lang={lang}
+          t={t}
+          onSelectCategory={jumpToCategory}
         />
 
         <StoreInfoStrip settings={siteData.settings} lang={lang} t={t} />

@@ -39,6 +39,9 @@ export const TRANSLATIONS = {
       since: 'Since',
       pillars: ['Hardware', 'Electrical', 'Plumbing', 'Paints & Agri'],
     },
+    explore: {
+      badge: 'Curated Departments',
+    },
     strip: {
       hoursTitle: 'Open Every Day',
       hoursMain: '7:00 AM – 8:00 PM',
@@ -318,6 +321,9 @@ export const TRANSLATIONS = {
       trustedStore: 'भरोसेमंद स्टोर',
       since: 'स्थापना',
       pillars: ['हार्डवेयर', 'इलेक्ट्रिकल', 'प्लंबिंग', 'पेंट व कृषि'],
+    },
+    explore: {
+      badge: 'प्रमुख विभाग',
     },
     strip: {
       hoursTitle: 'प्रतिदिन खुला',

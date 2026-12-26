@@ -79,11 +79,69 @@ section[id] {
 .indian-lattice {
   background-color: #F4F6FA;
   background-image:
-    radial-gradient(ellipse 65% 50% at 88% 12%, rgba(16, 47, 104, 0.065), transparent 65%),
+    radial-gradient(ellipse 65% 50% at 88% 12%, rgba(16, 45, 89, 0.065), transparent 65%),
     radial-gradient(ellipse 55% 45% at 10% 85%, rgba(255, 196, 0, 0.075), transparent 60%),
-    linear-gradient(to right, rgba(16, 47, 104, 0.032) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(16, 47, 104, 0.032) 1px, transparent 1px);
+    linear-gradient(to right, rgba(16, 45, 89, 0.032) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(16, 45, 89, 0.032) 1px, transparent 1px);
   background-size: auto, auto, 64px 64px, 64px 64px;
+}
+
+/* Restrained animated gold gradient for highlighted hero phrase */
+@keyframes goldShimmer {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.gold-shimmer-text {
+  background-image: linear-gradient(
+    110deg,
+    #F5B800 0%,
+    #FFC400 32%,
+    #FFE37D 52%,
+    #FFC400 72%,
+    #E6A800 100%
+  );
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: goldShimmer 6.5s ease-in-out infinite;
+}
+
+.group:hover .gold-shimmer-text {
+  filter: brightness(1.09);
+}
+
+/* Silky continuous marquee for brand showcase (pauses on hover & focus) */
+@keyframes brandMarquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.brand-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: brandMarquee 42s linear infinite;
+}
+
+.brand-marquee-wrapper:hover .brand-marquee-track,
+.brand-marquee-wrapper:focus-within .brand-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gold-shimmer-text,
+  .brand-marquee-track {
+    animation: none !important;
+  }
 }
 
 /* Subtle glass surface for sticky header and badges */
