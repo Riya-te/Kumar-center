@@ -94,6 +94,7 @@ export default function OwnerSection({ settings, lang, t }) {
                     src={MEDIA_MAP.ownerBirendra}
                     alt={`${settings.ownerName}, ${t.founder.role}`}
                     loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover object-top brightness-[1.03] contrast-[1.03]"
                   />
                 </div>

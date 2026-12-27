@@ -1,8 +1,9 @@
 import { MotionConfig } from 'framer-motion'
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import AdminPage from './pages/AdminPage'
 import HomePage from './pages/HomePage'
+
+const AdminPage = lazy(() => import('./pages/AdminPage'))
 
 function ScrollToTopOnRoute() {
   const { pathname, hash } = useLocation()
@@ -26,7 +27,20 @@ function App() {
         <ScrollToTopOnRoute />
         <Routes>
           <Route path="/" element={<HomePage />} />
-          <Route path="/admin" element={<AdminPage />} />
+          <Route
+            path="/admin"
+            element={
+              <Suspense
+                fallback={
+                  <div className="flex min-h-svh items-center justify-center bg-[#0B214B] text-sm font-semibold text-[#FFC400]">
+                    Loading dashboard…
+                  </div>
+                }
+              >
+                <AdminPage />
+              </Suspense>
+            }
+          />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>

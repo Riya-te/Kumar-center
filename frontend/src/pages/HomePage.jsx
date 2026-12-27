@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import BrandLoader from '../components/BrandLoader'
 import BrandsSection from '../components/BrandsSection'
 import BulkEnquirySection from '../components/BulkEnquirySection'
@@ -172,43 +172,43 @@ export default function HomePage() {
     [compareIds, siteData.products],
   )
 
-  const handleOpenDetail = (product) => {
+  const handleOpenDetail = useCallback((product) => {
     setDetailProduct(product)
     setRecentlyViewed((prev) =>
       [product.id, ...prev.filter((id) => id !== product.id)].slice(0, 8),
     )
-  }
+  }, [])
 
-  const handleToggleFavorite = (productId) => {
+  const handleToggleFavorite = useCallback((productId) => {
     setFavorites((prev) =>
       prev.includes(productId)
         ? prev.filter((id) => id !== productId)
         : [...prev, productId],
     )
-  }
+  }, [])
 
-  const handleToggleBasket = (product) => {
+  const handleToggleBasket = useCallback((product) => {
     setBasket((prev) =>
       prev.some((b) => b.id === product.id)
         ? prev.filter((b) => b.id !== product.id)
         : [...prev, { id: product.id, qty: 1 }],
     )
-  }
+  }, [])
 
-  const handleUpdateBasketQty = (productId, qty) => {
+  const handleUpdateBasketQty = useCallback((productId, qty) => {
     const safeQty = Math.max(1, Math.min(9999, Number(qty) || 1))
     setBasket((prev) =>
       prev.map((b) => (b.id === productId ? { ...b, qty: safeQty } : b)),
     )
-  }
+  }, [])
 
-  const handleToggleCompare = (productId) => {
+  const handleToggleCompare = useCallback((productId) => {
     setCompareIds((prev) => {
       if (prev.includes(productId)) return prev.filter((id) => id !== productId)
       if (prev.length >= 3) return [...prev.slice(1), productId]
       return [...prev, productId]
     })
-  }
+  }, [])
 
   const jumpToCategory = (slug) => {
     setSelectedCategory(slug)

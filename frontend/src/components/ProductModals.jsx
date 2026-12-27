@@ -65,7 +65,7 @@ export function ProductDetailModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 16 }}
             onClick={(e) => e.stopPropagation()}
-            className="relative grid w-full max-w-2xl grid-cols-1 overflow-hidden rounded-3xl border border-[#DCE4F0] bg-white shadow-2xl md:grid-cols-2"
+            className="relative grid max-h-[92svh] w-full max-w-2xl grid-cols-1 overflow-y-auto rounded-3xl border border-[#DCE4F0] bg-white shadow-2xl md:grid-cols-2"
           >
             <button
               type="button"
@@ -81,6 +81,7 @@ export function ProductDetailModal({
                 <img
                   src={imgSrc}
                   alt={product.name}
+                  decoding="async"
                   className="h-full w-full object-cover"
                 />
               ) : (
@@ -216,6 +217,15 @@ export function CompareModal({
   onClear,
   onClose,
 }) {
+  useEffect(() => {
+    if (!isOpen) return
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [isOpen, onClose])
+
   const availMap = {
     in_stock: t.catalogue.inStock,
     confirm: t.catalogue.confirmAvailability,
@@ -230,6 +240,9 @@ export function CompareModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="compare-modal-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B214B]/75 p-4 backdrop-blur-sm"
         >
           <motion.div
@@ -237,12 +250,12 @@ export function CompareModal({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-4xl overflow-hidden rounded-3xl border border-[#DCE4F0] bg-white shadow-2xl"
+            className="flex max-h-[92svh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-[#DCE4F0] bg-white shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-[#DCE4F0] bg-[#102F68] px-5 py-4 text-white">
               <div className="flex items-center gap-2">
                 <Scale className="h-5 w-5 text-[#FFC400]" />
-                <h3 className="font-display text-base font-extrabold">
+                <h3 id="compare-modal-title" className="font-display text-base font-extrabold">
                   {t.catalogue.compareTitle} ({products.length}/3)
                 </h3>
               </div>
@@ -267,13 +280,13 @@ export function CompareModal({
               </div>
             </div>
 
-            <div className="overflow-x-auto p-5">
+            <div className="overflow-y-auto p-4 sm:overflow-x-auto sm:p-5">
               {products.length === 0 ? (
                 <p className="py-8 text-center text-sm text-[#172033]/70">
                   {t.catalogue.compareEmpty}
                 </p>
               ) : (
-                <div className="grid min-w-[540px] grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
+                <div className="grid min-w-0 grid-cols-1 gap-4 sm:min-w-[540px] sm:grid-cols-2 md:grid-cols-3">
                   {products.map((p) => (
                     <div
                       key={p.id}
@@ -346,7 +359,7 @@ export function FloatingActions({
   )
 
   return (
-    <div className="fixed bottom-4 right-4 z-30 flex flex-col items-end gap-2.5 sm:bottom-6 sm:right-6">
+    <div className="fixed bottom-4 right-4 z-30 flex flex-col items-end gap-2.5 pb-[env(safe-area-inset-bottom)] sm:bottom-6 sm:right-6">
       {compareCount > 0 && (
         <button
           type="button"
@@ -378,7 +391,7 @@ export function FloatingActions({
         target="_blank"
         rel="noopener noreferrer"
         aria-label={t.catalogue.enquireWhatsapp}
-        className="inline-flex h-13 items-center gap-2 rounded-full bg-[#FFC400] px-5 text-sm font-extrabold text-[#102F68] shadow-[0_14px_30px_-8px_rgba(16,47,104,0.45)] ring-2 ring-white transition hover:-translate-y-0.5 hover:bg-[#FFD02C]"
+        className="inline-flex h-13 w-13 items-center justify-center gap-2 rounded-full bg-[#FFC400] px-0 text-sm font-extrabold text-[#102F68] shadow-[0_14px_30px_-8px_rgba(16,47,104,0.45)] ring-2 ring-white transition hover:-translate-y-0.5 hover:bg-[#FFD02C] sm:w-auto sm:px-5"
       >
         <MessageCircle className="h-5 w-5 shrink-0" />
         <span className="hidden sm:inline">{t.nav.whatsapp}</span>

@@ -180,11 +180,12 @@ function StaticPhotoStage({ stage }) {
 export default function CinematicShowcase({ settings, lang }) {
   const sectionRef = useRef(null)
   const progressRef = useRef(0)
+  const progressBarRef = useRef(null)
   const pointerRef = useRef({ x: 0, y: 0 })
+  const pointerRafRef = useRef(null)
   const reduced = useReducedMotion()
 
   const [activeStage, setActiveStage] = useState(0)
-  const [scrollPct, setScrollPct] = useState(0)
   const [pointer, setPointer] = useState({ x: 0, y: 0 })
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)').matches : false,
@@ -221,21 +222,28 @@ export default function CinematicShowcase({ settings, lang }) {
       onUpdate: (self) => {
         const p = self.progress
         progressRef.current = p
-        setScrollPct(Math.round(p * 100))
+        if (progressBarRef.current) {
+          progressBarRef.current.style.width = `${Math.max(8, Math.round(p * 100))}%`
+        }
         const nextIdx =
           p < 0.2 ? 0 : p < 0.42 ? 1 : p < 0.64 ? 2 : p < 0.85 ? 3 : 4
         setActiveStage((prev) => (prev === nextIdx ? prev : nextIdx))
       },
     })
 
-    return () => st.kill()
+    return () => {
+      st.kill()
+      if (pointerRafRef.current) cancelAnimationFrame(pointerRafRef.current)
+    }
   }, [reduced])
 
   const jumpToStage = (idx) => {
     setActiveStage(idx)
     const targetP = [0.08, 0.31, 0.53, 0.75, 0.96][idx]
     progressRef.current = targetP
-    setScrollPct(Math.round(targetP * 100))
+    if (progressBarRef.current) {
+      progressBarRef.current.style.width = `${Math.max(8, Math.round(targetP * 100))}%`
+    }
 
     if (reduced || !sectionRef.current) return
     const rect = sectionRef.current.getBoundingClientRect()
@@ -257,12 +265,14 @@ export default function CinematicShowcase({ settings, lang }) {
       y: (e.clientY - r.top) / r.height - 0.5,
     }
     pointerRef.current = next
-    setPointer(next)
+    if (pointerRafRef.current) cancelAnimationFrame(pointerRafRef.current)
+    pointerRafRef.current = requestAnimationFrame(() => setPointer(next))
   }
 
   const handleMouseLeave = () => {
     const reset = { x: 0, y: 0 }
     pointerRef.current = reset
+    if (pointerRafRef.current) cancelAnimationFrame(pointerRafRef.current)
     setPointer(reset)
   }
 
@@ -328,7 +338,8 @@ export default function CinematicShowcase({ settings, lang }) {
               </span>
               <div className="h-1.5 w-24 overflow-hidden rounded-full bg-white/15">
                 <div
-                  style={{ width: `${Math.max(8, scrollPct)}%` }}
+                  ref={progressBarRef}
+                  style={{ width: '8%' }}
                   className="h-full rounded-full bg-[#FFC400] transition-all duration-150"
                 />
               </div>

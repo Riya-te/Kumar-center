@@ -60,7 +60,7 @@ export default function Navbar({
 
   useEffect(() => {
     const onResize = () => {
-      if (window.innerWidth >= 1024) setMobileOpen(false)
+      if (window.innerWidth >= 1280) setMobileOpen(false)
     }
     const onKey = (e) => {
       if (e.key === 'Escape') setMobileOpen(false)
@@ -110,7 +110,7 @@ export default function Navbar({
             className="group flex shrink-0 items-center gap-3 rounded-xl sm:gap-3.5"
             aria-label={`${settings.businessName} — Home`}
           >
-            <span className="relative flex h-13 w-13 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white p-0.5 shadow-[0_6px_22px_rgba(255,196,0,0.28)] ring-2 ring-[#FFC400] transition-transform duration-300 group-hover:scale-105 sm:h-15 sm:w-15">
+            <span className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white p-0.5 shadow-[0_6px_22px_rgba(255,196,0,0.28)] ring-2 ring-[#FFC400] transition-transform duration-300 group-hover:scale-105 min-[380px]:h-13 min-[380px]:w-13 sm:h-15 sm:w-15">
               <img
                 src={MEDIA_MAP.logo}
                 alt={`${settings.businessName} Official Logo`}
@@ -118,7 +118,7 @@ export default function Navbar({
               />
             </span>
             <span className="flex flex-col leading-none">
-              <span className="font-display text-lg font-extrabold tracking-tight text-white sm:text-xl">
+              <span className="font-display text-base font-extrabold tracking-tight text-white min-[380px]:text-lg sm:text-xl">
                 {settings.businessName}
               </span>
               <span className="mt-1 flex items-center gap-1.5 text-[11px] font-medium text-[#DCE4F0] sm:text-xs">
@@ -230,9 +230,18 @@ export default function Navbar({
               <MessageCircle className="h-4 w-4 shrink-0" />
               <span>{t.nav.whatsapp}</span>
             </a>
+            <button
+              type="button"
+              onClick={() => setMobileOpen((prev) => !prev)}
+              aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileOpen}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white backdrop-blur-sm transition hover:bg-white/20 xl:hidden"
+            >
+              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
           </div>
 
-          {/* Mobile Compact Controls */}
+          {/* Mobile & Tablet Compact Controls */}
           <div className="flex items-center gap-2 lg:hidden">
             <button
               type="button"
@@ -268,7 +277,7 @@ export default function Navbar({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-[#0B214B]/75 backdrop-blur-sm lg:hidden"
+            className="fixed inset-0 z-50 bg-[#0B214B]/75 backdrop-blur-sm xl:hidden"
             onClick={() => setMobileOpen(false)}
           >
             <motion.aside

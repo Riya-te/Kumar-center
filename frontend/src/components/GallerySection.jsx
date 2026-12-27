@@ -113,6 +113,7 @@ export default function GallerySection({ gallery, t }) {
                     src={src}
                     alt={item.title}
                     loading="lazy"
+                    decoding="async"
                     className="w-full object-cover brightness-[1.03] contrast-[1.03] transition-transform duration-500 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0B214B]/85 via-[#0B214B]/15 to-transparent opacity-90 transition-opacity group-hover:opacity-100" />
@@ -170,9 +171,9 @@ export default function GallerySection({ gallery, t }) {
                     setLightboxIndex((i) => (i - 1 + filtered.length) % filtered.length)
                   }}
                   aria-label="Previous photo"
-                  className="absolute left-3 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-[#102F68]/80 text-white transition hover:bg-[#FFC400] hover:text-[#102F68] sm:left-6"
+                  className="absolute left-2 top-1/2 z-10 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-[#102F68]/80 text-white transition hover:bg-[#FFC400] hover:text-[#102F68] sm:left-6 sm:h-11 sm:w-11"
                 >
-                  <ChevronLeft className="h-6 w-6" />
+                  <ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6" />
                 </button>
                 <button
                   type="button"
@@ -181,9 +182,9 @@ export default function GallerySection({ gallery, t }) {
                     setLightboxIndex((i) => (i + 1) % filtered.length)
                   }}
                   aria-label="Next photo"
-                  className="absolute right-3 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-[#102F68]/80 text-white transition hover:bg-[#FFC400] hover:text-[#102F68] sm:right-6"
+                  className="absolute right-2 top-1/2 z-10 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-[#102F68]/80 text-white transition hover:bg-[#FFC400] hover:text-[#102F68] sm:right-6 sm:h-11 sm:w-11"
                 >
-                  <ChevronRight className="h-6 w-6" />
+                  <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6" />
                 </button>
               </>
             )}

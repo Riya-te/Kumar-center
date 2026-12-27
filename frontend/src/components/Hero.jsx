@@ -41,6 +41,7 @@ export default function Hero({
   onJumpToSearch,
 }) {
   const heroRef = useRef(null)
+  const pointerRafRef = useRef(null)
   const shouldReduceMotion = useReducedMotion()
   const [query, setQuery] = useState('')
   const [focused, setFocused] = useState(false)
@@ -48,6 +49,12 @@ export default function Hero({
   const [status, setStatus] = useState(() =>
     getShopOpenStatus(settings.openHour, settings.closeHour),
   )
+
+  useEffect(() => {
+    return () => {
+      if (pointerRafRef.current) cancelAnimationFrame(pointerRafRef.current)
+    }
+  }, [])
 
   // Refresh IST open/closed clock every minute
   useEffect(() => {
@@ -129,12 +136,17 @@ export default function Hero({
       onMouseMove={(e) => {
         if (shouldReduceMotion) return
         const r = e.currentTarget.getBoundingClientRect()
-        setHeroPointer({
-          x: (e.clientX - r.left) / r.width - 0.5,
-          y: (e.clientY - r.top) / r.height - 0.5,
+        const nx = (e.clientX - r.left) / r.width - 0.5
+        const ny = (e.clientY - r.top) / r.height - 0.5
+        if (pointerRafRef.current) cancelAnimationFrame(pointerRafRef.current)
+        pointerRafRef.current = requestAnimationFrame(() => {
+          setHeroPointer({ x: nx, y: ny })
         })
       }}
-      onMouseLeave={() => setHeroPointer({ x: 0, y: 0 })}
+      onMouseLeave={() => {
+        if (pointerRafRef.current) cancelAnimationFrame(pointerRafRef.current)
+        setHeroPointer({ x: 0, y: 0 })
+      }}
       className="relative overflow-hidden bg-[#102D59] pb-16 pt-28 text-white sm:pb-20 sm:pt-32 lg:min-h-[92svh] lg:pb-24 lg:pt-36"
     >
       {/* Layered Architectural Navy Depth (#102D59 → #173D78) */}

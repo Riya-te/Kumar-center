@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Award, ChevronLeft, ChevronRight, Grid, Info, Search, X } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { resolveBrandLogo } from '../data/media'
 import LightAmbientBackdrop from './LightAmbientBackdrop'
 import OrnamentalDivider from './OrnamentalDivider'
@@ -71,6 +71,15 @@ export default function BrandsSection({ brands, t, onSelectBrand }) {
   const [modalOpen, setModalOpen] = useState(false)
   const [brandQuery, setBrandQuery] = useState('')
   const [manualMode, setManualMode] = useState(false)
+
+  useEffect(() => {
+    if (!modalOpen) return
+    const onKey = (e) => {
+      if (e.key === 'Escape') setModalOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [modalOpen])
 
   // Show brands with official logos first in the compact carousel
   const orderedBrands = useMemo(() => {
@@ -284,6 +293,8 @@ export default function BrandsSection({ brands, t, onSelectBrand }) {
                           <img
                             src={logo}
                             alt={`${b.name} logo`}
+                            loading="lazy"
+                            decoding="async"
                             className="max-h-10 max-w-[120px] object-contain"
                           />
                         ) : (

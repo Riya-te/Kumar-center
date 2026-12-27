@@ -1,10 +1,11 @@
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion'
 import { Check, ClipboardPlus, Heart, MessageCircle, Scale } from 'lucide-react'
+import { memo } from 'react'
 import { isIllustrativeKey, resolveImageSrc } from '../data/media'
 import { buildWhatsAppLink } from '../lib/api'
 import IllustrativeVisual from './IllustrativeVisual'
 
-export default function ProductCard({
+function ProductCard({
   product,
   categoryName,
   whatsappNumber,
@@ -90,6 +91,7 @@ export default function ProductCard({
             src={imgSrc}
             alt={product.name}
             loading="lazy"
+            decoding="async"
             className="h-full w-full object-cover object-center brightness-[1.03] contrast-[1.02] transition-transform duration-500 group-hover:scale-105"
           />
         ) : (
@@ -201,16 +203,16 @@ export default function ProductCard({
             href={waUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-[#FFC400] px-2.5 text-xs font-bold text-[#102F68] transition hover:bg-[#FFD02C]"
+            className="inline-flex min-h-[40px] min-w-0 items-center justify-center gap-1.5 rounded-xl bg-[#FFC400] px-2 text-xs font-bold text-[#102F68] transition hover:bg-[#FFD02C]"
           >
             <MessageCircle className="h-3.5 w-3.5 shrink-0" />
-            <span>{t.catalogue.whatsappBtn}</span>
+            <span className="truncate">{t.catalogue.whatsappBtn}</span>
           </a>
 
           <button
             type="button"
             onClick={() => onToggleBasket?.(product)}
-            className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition ${
+            className={`inline-flex min-h-[40px] min-w-0 items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-bold transition ${
               isInBasket
                 ? 'border-[#102F68] bg-[#102F68] text-white'
                 : 'border-[#DCE4F0] bg-[#F4F6FA] text-[#102F68] hover:border-[#102F68]/40 hover:bg-white'
@@ -219,12 +221,12 @@ export default function ProductCard({
             {isInBasket ? (
               <>
                 <Check className="h-3.5 w-3.5 shrink-0 text-[#FFC400]" />
-                <span>{t.catalogue.addedBtn}</span>
+                <span className="truncate">{t.catalogue.addedBtn}</span>
               </>
             ) : (
               <>
                 <ClipboardPlus className="h-3.5 w-3.5 shrink-0" />
-                <span>{t.catalogue.bulkListBtn}</span>
+                <span className="truncate">{t.catalogue.bulkListBtn}</span>
               </>
             )}
           </button>
@@ -233,3 +235,5 @@ export default function ProductCard({
     </motion.article>
   )
 }
+
+export default memo(ProductCard)
