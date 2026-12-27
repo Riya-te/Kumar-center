@@ -33,6 +33,10 @@ const {
   verifyImageMagicBytes,
   timingSafeEqualStr,
 } = require('./middleware/security')
+const {
+  fetchImageBufferSafely,
+  storeImageBuffer,
+} = require('./middleware/imageImport')
 
 const IS_PROD = process.env.NODE_ENV === 'production'
 const PORT = Number(process.env.PORT || 5000)
@@ -129,7 +133,7 @@ const productSchema = z
     specifications: z.string().trim().max(600).optional().default(''),
     priceType: z.enum(['enquiry', 'fixed']).default('enquiry'),
     price: z.number().finite().positive().max(10_000_000).nullable().optional().default(null),
-    availability: z.enum(['in_stock', 'confirm', 'out_of_stock']).default('confirm'),
+    availability: z.preprocess((v) => normalizeAvailability(v), z.enum(['in_stock', 'confirm', 'out_of_stock'])).default('confirm'),
     active: z.boolean().default(true),
     featured: z.boolean().default(false),
     imageKey: z.string().trim().max(400).optional().default(''),
@@ -147,8 +151,14 @@ const productSchema = z
   })
 
 const quickProductSchema = z.object({
-  availability: z.enum(['in_stock', 'confirm', 'out_of_stock']).optional(),
+  availability: z.preprocess((v) => (v === undefined ? undefined : normalizeAvailability(v)), z.enum(['in_stock', 'confirm', 'out_of_stock']).optional()),
   active: z.boolean().optional(),
+  featured: z.boolean().optional(),
+})
+
+const importImageSchema = z.object({
+  url: z.string().trim().min(8, 'Please enter a direct image URL.').max(1500),
+  filename: z.string().trim().max(120).optional().default('imported-product'),
 })
 
 const categorySchema = z.object({
@@ -253,6 +263,13 @@ function normalizeEnquiryStatus(status) {
   return status
 }
 
+function normalizeAvailability(value) {
+  const raw = String(value || '').trim().toLowerCase().replace(/[\s-]+/g, '_')
+  if (raw === 'in_stock' || raw === 'instock' || raw === 'available') return 'in_stock'
+  if (raw === 'out_of_stock' || raw === 'outofstock' || raw === 'unavailable') return 'out_of_stock'
+  return 'confirm'
+}
+
 // ───────────────────── Public Routes ─────────────────────
 app.get('/api/health', (_req, res) => {
   res.json({
@@ -273,11 +290,15 @@ app.get('/api/site-data', (_req, res) => {
       subcategories: Array.isArray(c.subcategories) ? c.subcategories : [],
     }))
   const brands = (store.brands || []).filter((b) => b.visible !== false)
-  // Hide inactive products from public catalogue while preserving full records for admin
+  // Visibility is controlled STRICTLY by `active !== false` — NEVER by availability status.
+  // Active products with `in_stock`, `confirm`, or `out_of_stock` ALL remain visible publicly.
   const products = (store.products || [])
     .filter((p) => p.active !== false)
     .map((p) => ({
       ...p,
+      active: true,
+      featured: Boolean(p.featured),
+      availability: normalizeAvailability(p.availability),
       priceType: p.priceType === 'fixed' && Number(p.price) > 0 ? 'fixed' : 'enquiry',
       price: p.priceType === 'fixed' && Number(p.price) > 0 ? Number(p.price) : null,
       subcategory: p.subcategory || '',
@@ -521,13 +542,13 @@ app.get('/api/admin/overview', (_req, res) => {
   const resolvedEnquiries = enquiries.filter((e) => e.status === 'resolved').length
 
   const availableProducts = products.filter(
-    (p) => p.active !== false && p.availability === 'in_stock',
+    (p) => p.active !== false && normalizeAvailability(p.availability) === 'in_stock',
   ).length
   const unavailableProducts = products.filter(
-    (p) => p.active === false || p.availability === 'out_of_stock',
+    (p) => p.active === false || normalizeAvailability(p.availability) === 'out_of_stock',
   ).length
   const confirmProducts = products.filter(
-    (p) => p.active !== false && (!p.availability || p.availability === 'confirm'),
+    (p) => p.active !== false && normalizeAvailability(p.availability) === 'confirm',
   ).length
 
   const byType = {
@@ -588,6 +609,8 @@ app.get('/api/admin/overview', (_req, res) => {
     products: products.map((p) => ({
       ...p,
       active: p.active !== false,
+      featured: Boolean(p.featured),
+      availability: normalizeAvailability(p.availability),
       subcategory: p.subcategory || '',
       priceType: p.priceType === 'fixed' && Number(p.price) > 0 ? 'fixed' : 'enquiry',
       price: p.priceType === 'fixed' && Number(p.price) > 0 ? Number(p.price) : null,
@@ -648,6 +671,7 @@ app.patch('/api/admin/products/:id/quick', async (req, res) => {
   const updates = {}
   if (parsed.data.availability !== undefined) updates.availability = parsed.data.availability
   if (parsed.data.active !== undefined) updates.active = parsed.data.active
+  if (parsed.data.featured !== undefined) updates.featured = parsed.data.featured
   store.products[idx] = { ...store.products[idx], ...updates }
   appendActivity('Product status changed', store.products[idx].name)
   await saveStore(store)
@@ -826,8 +850,37 @@ app.put('/api/admin/settings', async (req, res) => {
   res.json({ settings: store.settings })
 })
 
-// Validated image upload (magic-byte verified PNG/JPEG/WebP up to 3MB)
-app.post('/api/admin/upload', (req, res) => {
+// SSRF-safe server-side image import from a direct URL (JPEG/PNG/WebP <= 3 MB)
+app.post('/api/admin/import-image', async (req, res) => {
+  const parsed = importImageSchema.safeParse(req.body)
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid image URL.' })
+  }
+  try {
+    const { buffer, ext, mime, size } = await fetchImageBufferSafely(parsed.data.url)
+    const stored = await storeImageBuffer({
+      buffer,
+      ext,
+      mime,
+      baseName: parsed.data.filename,
+      uploadsDir: UPLOADS_DIR,
+    })
+    appendActivity('Image imported from URL', stored.filename)
+    res.status(201).json({
+      ok: true,
+      url: stored.url,
+      filename: stored.filename,
+      storage: stored.storage,
+      mime,
+      size,
+    })
+  } catch (err) {
+    res.status(400).json({ error: err.message || 'Could not import image from that URL.' })
+  }
+})
+
+// Validated direct file upload (magic-byte verified PNG/JPEG/WebP <= 3 MB)
+app.post('/api/admin/upload', async (req, res) => {
   const parsed = uploadSchema.safeParse(req.body)
   if (!parsed.success) {
     return res.status(400).json({ error: 'Invalid upload request.' })
@@ -839,6 +892,7 @@ app.post('/api/admin/upload', (req, res) => {
   }
 
   const ext = match[1] === 'jpg' ? 'jpeg' : match[1]
+  const mime = `image/${ext}`
   const buffer = Buffer.from(match[2], 'base64')
   if (buffer.length > 3 * 1024 * 1024) {
     return res.status(400).json({ error: 'Image must be smaller than 3 MB.' })
@@ -847,21 +901,24 @@ app.post('/api/admin/upload', (req, res) => {
     return res.status(400).json({ error: 'Uploaded file does not match a valid image format.' })
   }
 
-  const safeBase =
-    parsed.data.filename
-      .toLowerCase()
-      .replace(/[^a-z0-9-_]/g, '')
-      .slice(0, 40) || 'image'
-  const outName = `${safeBase}-${Date.now()}.${ext}`
-  const outPath = path.join(UPLOADS_DIR, outName)
-  fs.writeFileSync(outPath, buffer)
-
-  appendActivity('Image uploaded', outName)
-  res.status(201).json({
-    ok: true,
-    url: `/uploads/${outName}`,
-    filename: outName,
-  })
+  try {
+    const stored = await storeImageBuffer({
+      buffer,
+      ext,
+      mime,
+      baseName: parsed.data.filename,
+      uploadsDir: UPLOADS_DIR,
+    })
+    appendActivity('Image uploaded', stored.filename)
+    res.status(201).json({
+      ok: true,
+      url: stored.url,
+      filename: stored.filename,
+      storage: stored.storage,
+    })
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Could not store uploaded image.' })
+  }
 })
 
 // ───────────────────── Error Handler ─────────────────────

@@ -19,13 +19,14 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  Star,
   Trash2,
   X,
 } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { MEDIA_MAP, MEDIA_OPTIONS, resolveImageSrc } from '../data/media'
-import { api, buildWhatsAppLink, formatProductPrice } from '../lib/api'
+import { api, buildWhatsAppLink, formatProductPrice, normalizeAvailability } from '../lib/api'
 
 const AdminOverview3D = lazy(() => import('../components/AdminOverview3D'))
 
@@ -50,17 +51,78 @@ const AVAIL_BADGES = {
 const INPUT_CLS =
   'h-10 w-full rounded-xl border border-[#E6DEC9] bg-[#FCFBF7] px-3 text-sm text-[#172033] transition focus:border-[#102F68] focus:bg-white focus:outline-none'
 
-function ImagePickerField({ imageKey, imageUrl, onChangeKey, onChangeUrl, onToast }) {
+function ImagePickerField({
+  imageKey,
+  imageUrl,
+  onChangeKey,
+  onChangeUrl,
+  onToast,
+  suggestedName = 'product',
+  onImportErrorChange,
+}) {
   const [uploading, setUploading] = useState(false)
+  const [importing, setImporting] = useState(false)
+  const [urlError, setUrlError] = useState('')
+  const [previewFailed, setPreviewFailed] = useState(false)
+  const [storageNotice, setStorageNotice] = useState('')
+
+  const effectivePreview = imageUrl?.trim()
+    ? imageUrl.trim()
+    : imageKey && MEDIA_MAP[imageKey]
+      ? MEDIA_MAP[imageKey]
+      : null
+
+  const updateUrlError = (msg) => {
+    setUrlError(msg)
+    onImportErrorChange?.(Boolean(msg))
+  }
+
+  const handleImportUrl = async () => {
+    const raw = (imageUrl || '').trim()
+    if (!raw) {
+      updateUrlError('Please paste a direct image URL (https://...) first.')
+      return
+    }
+    if (raw.startsWith('/uploads/')) {
+      updateUrlError('')
+      setPreviewFailed(false)
+      onToast?.('success', 'This image is already stored securely on the server.')
+      return
+    }
+    setImporting(true)
+    updateUrlError('')
+    setPreviewFailed(false)
+    setStorageNotice('')
+    try {
+      const res = await api.importImage(raw, suggestedName)
+      onChangeUrl(res.url)
+      setPreviewFailed(false)
+      setStorageNotice(
+        res.storage === 'cloudinary'
+          ? 'Saved to Cloudinary persistent storage.'
+          : 'Imported & verified. Configure CLOUDINARY_* env vars in production for persistent cloud storage.',
+      )
+      onToast?.('success', 'Image validated, imported, and ready to save.')
+    } catch (err) {
+      updateUrlError(err.message || 'Could not validate or import that image URL.')
+      onToast?.('error', err.message || 'Image import failed.')
+    } finally {
+      setImporting(false)
+    }
+  }
 
   const handleFile = async (e) => {
     const file = e.target.files?.[0]
     if (!file) return
     if (file.size > 3 * 1024 * 1024) {
+      updateUrlError('Image must be smaller than 3 MB.')
       onToast?.('error', 'Image must be smaller than 3 MB.')
       return
     }
     setUploading(true)
+    updateUrlError('')
+    setPreviewFailed(false)
+    setStorageNotice('')
     try {
       const dataUrl = await new Promise((resolve, reject) => {
         const reader = new FileReader()
@@ -70,8 +132,14 @@ function ImagePickerField({ imageKey, imageUrl, onChangeKey, onChangeUrl, onToas
       })
       const res = await api.uploadImage(file.name, dataUrl)
       onChangeUrl(res.url)
+      setStorageNotice(
+        res.storage === 'cloudinary'
+          ? 'Uploaded to Cloudinary persistent storage.'
+          : 'Uploaded & verified (local dev storage).',
+      )
       onToast?.('success', 'Image uploaded securely.')
     } catch (err) {
+      updateUrlError(err.message)
       onToast?.('error', err.message)
     } finally {
       setUploading(false)
@@ -80,19 +148,42 @@ function ImagePickerField({ imageKey, imageUrl, onChangeKey, onChangeUrl, onToas
   }
 
   return (
-    <div className="space-y-2">
-      <input
-        type="text"
-        placeholder="Paste image URL (https://...) or upload below"
-        value={imageUrl || ''}
-        onChange={(e) => onChangeUrl(e.target.value)}
-        className={INPUT_CLS}
-      />
+    <div className="space-y-2.5 rounded-xl border border-[#EAE2D0] bg-[#FAF7F0] p-3">
+      <p className="text-[11px] font-bold uppercase tracking-wider text-[#102F68]">
+        Product Image (Direct URL or Upload)
+      </p>
+
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <input
+          type="text"
+          placeholder="Paste direct image URL (https://... .jpg/.png/.webp)"
+          value={imageUrl || ''}
+          onChange={(e) => {
+            onChangeUrl(e.target.value)
+            updateUrlError('')
+            setPreviewFailed(false)
+            setStorageNotice('')
+          }}
+          className={`${INPUT_CLS} flex-1`}
+        />
+        <button
+          type="button"
+          onClick={handleImportUrl}
+          disabled={importing || !(imageUrl || '').trim()}
+          className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-[#102F68] px-3.5 text-xs font-bold text-[#FFC400] transition hover:bg-[#1A428A] disabled:opacity-50"
+        >
+          {importing ? 'Verifying…' : 'Verify & Import'}
+        </button>
+      </div>
+
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <select
           value={imageKey || ''}
-          onChange={(e) => onChangeKey(e.target.value)}
-          className="h-10 rounded-xl border border-[#E6DEC9] bg-[#FCFBF7] px-3 text-xs font-medium text-[#172033] focus:border-[#102F68] focus:outline-none"
+          onChange={(e) => {
+            onChangeKey(e.target.value)
+            setPreviewFailed(false)
+          }}
+          className="h-10 rounded-xl border border-[#E6DEC9] bg-white px-3 text-xs font-medium text-[#172033] focus:border-[#102F68] focus:outline-none"
         >
           <option value="">Select built-in photo...</option>
           {MEDIA_OPTIONS.map((opt) => (
@@ -101,9 +192,9 @@ function ImagePickerField({ imageKey, imageUrl, onChangeKey, onChangeUrl, onToas
             </option>
           ))}
         </select>
-        <label className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#102F68]/40 bg-[#FCFBF7] px-3 text-xs font-bold text-[#102F68] transition hover:bg-white">
+        <label className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#102F68]/40 bg-white px-3 text-xs font-bold text-[#102F68] transition hover:border-[#FFC400]">
           <ImagePlus className="h-4 w-4 text-[#D4A017]" />
-          <span>{uploading ? 'Uploading...' : 'Upload Photo'}</span>
+          <span>{uploading ? 'Uploading…' : 'Upload File'}</span>
           <input
             type="file"
             accept="image/png,image/jpeg,image/webp"
@@ -112,16 +203,61 @@ function ImagePickerField({ imageKey, imageUrl, onChangeKey, onChangeUrl, onToas
           />
         </label>
       </div>
-      {imageUrl && (
-        <div className="flex items-center justify-between gap-2 rounded-lg bg-[#F5F0E3] px-3 py-1.5 text-[11px] text-[#102F68]">
-          <span className="truncate">Image URL: {imageUrl}</span>
-          <button
-            type="button"
-            onClick={() => onChangeUrl('')}
-            className="shrink-0 font-bold text-red-600"
-          >
-            Clear
-          </button>
+
+      {urlError && (
+        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[11px] font-semibold text-red-700">
+          {urlError}
+        </p>
+      )}
+      {storageNotice && !urlError && (
+        <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-800">
+          {storageNotice}
+        </p>
+      )}
+
+      {/* Live preview before saving */}
+      {effectivePreview && (
+        <div className="flex items-center gap-3 rounded-xl border border-[#E6DEC9] bg-white p-2">
+          <div className="h-16 w-20 shrink-0 overflow-hidden rounded-lg bg-[#FAF7F0]">
+            {previewFailed ? (
+              <div className="flex h-full w-full items-center justify-center px-1 text-center text-[10px] font-bold text-red-600">
+                Broken URL
+              </div>
+            ) : (
+              <img
+                src={effectivePreview}
+                alt="Preview"
+                onError={() => {
+                  setPreviewFailed(true)
+                  updateUrlError('Image preview failed to load. Click "Verify & Import" or upload the image file instead.')
+                }}
+                onLoad={() => setPreviewFailed(false)}
+                className="h-full w-full object-cover"
+              />
+            )}
+          </div>
+          <div className="min-w-0 flex-1 text-[11px]">
+            <p className="font-bold text-[#102F68]">
+              {previewFailed ? 'Preview Error' : 'Live Image Preview'}
+            </p>
+            <p className="truncate text-[#172033]/65">
+              {imageUrl?.trim() || `Built-in: ${imageKey}`}
+            </p>
+            {imageUrl && (
+              <button
+                type="button"
+                onClick={() => {
+                  onChangeUrl('')
+                  updateUrlError('')
+                  setPreviewFailed(false)
+                  setStorageNotice('')
+                }}
+                className="mt-0.5 font-bold text-red-600 underline"
+              >
+                Clear URL
+              </button>
+            )}
+          </div>
         </div>
       )}
     </div>
@@ -785,26 +921,75 @@ function ProductsTab({ data, onRefresh, onToast }) {
   const [form, setForm] = useState(emptyForm)
   const [search, setSearch] = useState('')
   const [catFilter, setCatFilter] = useState('all')
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [page, setPage] = useState(1)
+  const [hasImageError, setHasImageError] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [busyId, setBusyId] = useState(null)
 
+  const PAGE_SIZE = 20
   const selectedCatObj = data.categories.find((c) => c.slug === form.categorySlug)
   const availableSubs = selectedCatObj?.subcategories || []
+  const catNameMap = useMemo(() => {
+    const map = {}
+    data.categories.forEach((c) => {
+      map[c.slug] = c.name
+    })
+    return map
+  }, [data.categories])
 
-  const filtered = data.products.filter((p) => {
-    const matchCat = catFilter === 'all' || p.categorySlug === catFilter
-    const q = search.toLowerCase()
-    const matchQ =
-      !q ||
-      p.name.toLowerCase().includes(q) ||
-      (p.brand || '').toLowerCase().includes(q) ||
-      (p.subcategory || '').toLowerCase().includes(q)
-    return matchCat && matchQ
-  })
+  const filtered = useMemo(
+    () =>
+      data.products.filter((p) => {
+        const matchCat = catFilter === 'all' || p.categorySlug === catFilter
+        const q = search.trim().toLowerCase()
+        const matchQ =
+          !q ||
+          p.name.toLowerCase().includes(q) ||
+          (p.brand || '').toLowerCase().includes(q) ||
+          (p.subcategory || '').toLowerCase().includes(q)
+        const matchStatus =
+          statusFilter === 'all'
+            ? true
+            : statusFilter === 'featured'
+              ? Boolean(p.featured)
+              : statusFilter === 'active'
+                ? p.active !== false
+                : statusFilter === 'inactive'
+                  ? p.active === false
+                  : statusFilter === 'in_stock'
+                    ? p.active !== false && normalizeAvailability(p.availability) === 'in_stock'
+                    : normalizeAvailability(p.availability) === 'out_of_stock'
+        return matchCat && matchQ && matchStatus
+      }),
+    [data.products, catFilter, search, statusFilter],
+  )
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const pagedProducts = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
+
+  const handleQuickToggle = async (id, patch, msg) => {
+    setBusyId(id)
+    try {
+      await api.quickUpdateProduct(id, patch)
+      onToast('success', msg)
+      await onRefresh()
+    } catch (err) {
+      onToast('error', err.message)
+    } finally {
+      setBusyId(null)
+    }
+  }
 
   const handleSave = async (e) => {
     e.preventDefault()
     if (form.priceType === 'fixed' && (!form.price || Number(form.price) <= 0)) {
       onToast('error', 'Enter a valid positive fixed price.')
+      return
+    }
+    if (hasImageError) {
+      onToast('error', 'Please fix or clear the invalid product image before saving.')
       return
     }
     setSaving(true)
@@ -993,8 +1178,10 @@ function ProductsTab({ data, onRefresh, onToast }) {
         <ImagePickerField
           imageKey={form.imageKey}
           imageUrl={form.imageUrl}
+          suggestedName={form.name || 'product'}
           onChangeKey={(val) => setForm({ ...form, imageKey: val })}
           onChangeUrl={(val) => setForm({ ...form, imageUrl: val })}
+          onImportErrorChange={setHasImageError}
           onToast={onToast}
         />
 
@@ -1019,7 +1206,7 @@ function ProductsTab({ data, onRefresh, onToast }) {
         </div>
       </form>
 
-      {/* Product Table / Responsive List */}
+      {/* Scalable Product Table (supports 100–500 products with filters & pagination) */}
       <div className="space-y-3 rounded-2xl border border-[#E6DEC9] bg-white p-5 shadow-xs xl:col-span-7">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-display text-base font-extrabold text-[#102F68]">
@@ -1030,15 +1217,21 @@ function ProductsTab({ data, onRefresh, onToast }) {
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#102F68]/50" />
               <input
                 type="search"
-                placeholder="Search..."
+                placeholder="Search name/brand..."
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value)
+                  setPage(1)
+                }}
                 className="h-9 rounded-lg border border-[#E6DEC9] bg-[#FCFBF7] pl-8 pr-2.5 text-xs focus:border-[#102F68] focus:outline-none"
               />
             </div>
             <select
               value={catFilter}
-              onChange={(e) => setCatFilter(e.target.value)}
+              onChange={(e) => {
+                setCatFilter(e.target.value)
+                setPage(1)
+              }}
               className="h-9 rounded-lg border border-[#E6DEC9] bg-[#FCFBF7] px-2.5 text-xs font-semibold"
             >
               <option value="all">All Categories</option>
@@ -1048,63 +1241,122 @@ function ProductsTab({ data, onRefresh, onToast }) {
                 </option>
               ))}
             </select>
+            <select
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value)
+                setPage(1)
+              }}
+              className="h-9 rounded-lg border border-[#E6DEC9] bg-[#FCFBF7] px-2.5 text-xs font-semibold"
+            >
+              <option value="all">All Status</option>
+              <option value="featured">Featured Only</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+              <option value="in_stock">In Stock</option>
+              <option value="out_of_stock">Unavailable</option>
+            </select>
           </div>
         </div>
 
-        <div className="max-h-[600px] overflow-auto rounded-xl border border-[#EAE2D0]">
-          <table className="w-full min-w-[560px] text-left text-xs">
-            <thead className="sticky top-0 bg-[#FAF7F0] text-[10px] font-bold uppercase tracking-wider text-[#102F68]">
+        <div className="overflow-x-auto rounded-xl border border-[#EAE2D0]">
+          <table className="w-full min-w-[720px] text-left text-xs">
+            <thead className="bg-[#FAF7F0] text-[10px] font-bold uppercase tracking-wider text-[#102F68]">
               <tr>
                 <th className="px-3 py-2.5">Product</th>
+                <th className="px-3 py-2.5">Category</th>
+                <th className="px-3 py-2.5">Brand</th>
                 <th className="px-3 py-2.5">Price</th>
-                <th className="px-3 py-2.5">Status</th>
+                <th className="px-3 py-2.5">Availability</th>
+                <th className="px-3 py-2.5">Active</th>
+                <th className="px-3 py-2.5">Featured</th>
                 <th className="px-3 py-2.5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#EAE2D0]">
-              {filtered.length === 0 ? (
+              {pagedProducts.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="px-4 py-8 text-center text-[#172033]/60">
+                  <td colSpan={8} className="px-4 py-8 text-center text-[#172033]/60">
                     No matching products found.
                   </td>
                 </tr>
               ) : (
-                filtered.map((p) => {
+                pagedProducts.map((p) => {
                   const thumb = resolveImageSrc(p)
-                  const badge = AVAIL_BADGES[p.availability] || AVAIL_BADGES.confirm
+                  const badge = AVAIL_BADGES[normalizeAvailability(p.availability)] || AVAIL_BADGES.confirm
+                  const isBusy = busyId === p.id
                   return (
                     <tr key={p.id} className={p.active === false ? 'bg-slate-50/80 opacity-75' : 'bg-white'}>
                       <td className="px-3 py-2.5">
                         <div className="flex items-center gap-2.5">
                           <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-[#FAF7F0]">
                             {thumb && (
-                              <img src={thumb} alt="" className="h-full w-full object-cover" />
+                              <img src={thumb} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
                             )}
                           </div>
-                          <div className="min-w-0">
-                            <p className="truncate font-bold text-[#102F68]">
-                              {p.name}
-                              {p.active === false && (
-                                <span className="ml-1.5 rounded bg-slate-200 px-1.5 py-0.5 text-[9px] text-slate-600">
-                                  Inactive
-                                </span>
-                              )}
-                            </p>
-                            <p className="truncate text-[10px] text-[#172033]/65">
-                              {p.categorySlug}
-                              {p.subcategory ? ` / ${p.subcategory}` : ''}
-                              {p.brand ? ` · ${p.brand}` : ''}
-                            </p>
+                          <div className="min-w-0 max-w-[160px]">
+                            <p className="truncate font-bold text-[#102F68]">{p.name}</p>
+                            {p.subcategory && (
+                              <p className="truncate text-[10px] text-[#172033]/60">{p.subcategory}</p>
+                            )}
                           </div>
                         </div>
+                      </td>
+                      <td className="max-w-[130px] truncate px-3 py-2.5 text-[#172033]/80">
+                        {catNameMap[p.categorySlug] || p.categorySlug}
+                      </td>
+                      <td className="max-w-[100px] truncate px-3 py-2.5 text-[#172033]/75">
+                        {p.brand || '—'}
                       </td>
                       <td className="whitespace-nowrap px-3 py-2.5 font-bold text-[#102F68]">
                         {formatProductPrice(p, 'en')}
                       </td>
-                      <td className="px-3 py-2.5">
+                      <td className="whitespace-nowrap px-3 py-2.5">
                         <span className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold ${badge.cls}`}>
                           {badge.label}
                         </span>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2.5">
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() =>
+                            handleQuickToggle(
+                              p.id,
+                              { active: p.active === false },
+                              p.active === false ? 'Product activated.' : 'Product hidden.',
+                            )
+                          }
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold transition ${
+                            p.active === false
+                              ? 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+                              : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                          }`}
+                        >
+                          {p.active === false ? 'Inactive' : 'Active'}
+                        </button>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2.5">
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() =>
+                            handleQuickToggle(
+                              p.id,
+                              { featured: !p.featured },
+                              !p.featured ? 'Marked as Featured.' : 'Removed from Featured.',
+                            )
+                          }
+                          aria-label={p.featured ? `Unfeature ${p.name}` : `Feature ${p.name}`}
+                          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold transition ${
+                            p.featured
+                              ? 'border-[#FFC400] bg-[#FFC400] text-[#102F68]'
+                              : 'border-[#E6DEC9] bg-[#FAF7F0] text-[#172033]/65 hover:border-[#FFC400]'
+                          }`}
+                        >
+                          <Star className={`h-3 w-3 ${p.featured ? 'fill-current' : ''}`} />
+                          <span>{p.featured ? 'Yes' : 'No'}</span>
+                        </button>
                       </td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-right">
                         <div className="inline-flex gap-1.5">
@@ -1115,6 +1367,7 @@ function ProductsTab({ data, onRefresh, onToast }) {
                                 ...emptyForm,
                                 ...p,
                                 id: p.id,
+                                availability: normalizeAvailability(p.availability),
                                 price: p.priceType === 'fixed' && p.price ? String(p.price) : '',
                                 active: p.active !== false,
                               })
@@ -1141,6 +1394,33 @@ function ProductsTab({ data, onRefresh, onToast }) {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination Controls */}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between gap-2 pt-1 text-xs">
+            <span className="text-[#172033]/65">
+              Page <strong className="text-[#102F68]">{safePage}</strong> of {totalPages}
+            </span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="h-8 rounded-lg border border-[#E6DEC9] bg-white px-3 font-bold text-[#102F68] disabled:opacity-45"
+              >
+                Prev
+              </button>
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                className="h-8 rounded-lg border border-[#E6DEC9] bg-white px-3 font-bold text-[#102F68] disabled:opacity-45"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )
@@ -1153,7 +1433,7 @@ function AvailabilityTab({ data, onRefresh, onToast }) {
   const items = data.products.filter((p) => {
     if (filter === 'all') return true
     if (filter === 'inactive') return p.active === false
-    return p.active !== false && p.availability === filter
+    return p.active !== false && normalizeAvailability(p.availability) === filter
   })
 
   const updateQuick = async (id, patch) => {
@@ -1219,7 +1499,7 @@ function AvailabilityTab({ data, onRefresh, onToast }) {
             <div className="flex items-center gap-2">
               <select
                 disabled={busyId === p.id}
-                value={p.availability}
+                value={normalizeAvailability(p.availability)}
                 onChange={(e) => updateQuick(p.id, { availability: e.target.value })}
                 className="h-8 rounded-lg border border-[#E6DEC9] bg-white px-2 text-xs font-bold text-[#102F68]"
               >
@@ -1345,6 +1625,7 @@ function CategoriesTab({ data, onRefresh, onToast }) {
         <ImagePickerField
           imageKey={form.imageKey}
           imageUrl={form.imageUrl}
+          suggestedName={form.name || 'category'}
           onChangeKey={(val) => setForm({ ...form, imageKey: val })}
           onChangeUrl={(val) => setForm({ ...form, imageUrl: val })}
           onToast={onToast}
@@ -1665,6 +1946,7 @@ function GalleryTab({ data, onRefresh, onToast }) {
         <ImagePickerField
           imageKey={form.imageKey}
           imageUrl={form.imageUrl}
+          suggestedName={form.title || 'gallery'}
           onChangeKey={(val) => setForm({ ...form, imageKey: val })}
           onChangeUrl={(val) => setForm({ ...form, imageUrl: val })}
           onToast={onToast}

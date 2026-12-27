@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
 import {
+  ArrowRight,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -9,7 +10,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react'
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { isIllustrativeKey, resolveImageSrc } from '../data/media'
 import IllustrativeVisual from './IllustrativeVisual'
 import LightAmbientBackdrop from './LightAmbientBackdrop'
@@ -71,6 +72,81 @@ function CarouselRow({ children, title, subtitle, badge }) {
   )
 }
 
+// 8 curated homepage preview sections mapped to existing database category slugs (zero duplicates).
+const HOME_CATEGORY_SECTIONS = [
+  {
+    id: 'sec-hardware',
+    primarySlug: 'hardware-hand-tools',
+    matchSlugs: [
+      'hardware-hand-tools',
+      'nuts-bolts-screws-fasteners',
+      'welding-products',
+      'construction-repair-essentials',
+    ],
+    titleEn: 'Hardware & Hand Tools',
+    titleHi: 'हार्डवेयर और औज़ार',
+  },
+  {
+    id: 'sec-electrical',
+    primarySlug: 'electrical-supplies',
+    matchSlugs: [
+      'electrical-supplies',
+      'switches-sockets-accessories',
+      'lighting-led-products',
+    ],
+    titleEn: 'Electrical Supplies',
+    titleHi: 'इलेक्ट्रिकल सामग्री',
+  },
+  {
+    id: 'sec-plumbing',
+    primarySlug: 'plumbing-pipes-fittings',
+    matchSlugs: ['plumbing-pipes-fittings', 'taps-valves-sanitary'],
+    titleEn: 'Plumbing Pipes & Fittings',
+    titleHi: 'प्लंबिंग पाइप और फिटिंग',
+  },
+  {
+    id: 'sec-paints',
+    primarySlug: 'paints-painting-accessories',
+    matchSlugs: ['paints-painting-accessories', 'paint-brushes-rollers'],
+    titleEn: 'Paints & Painting Accessories',
+    titleHi: 'पेंट्स और पेंटिंग सामग्री',
+  },
+  {
+    id: 'sec-locks',
+    primarySlug: 'door-locks-security',
+    matchSlugs: ['door-locks-security'],
+    titleEn: 'Door Locks & Security Fittings',
+    titleHi: 'ताले और सुरक्षा फिटिंग',
+  },
+  {
+    id: 'sec-bathroom',
+    primarySlug: 'bathroom-accessories',
+    matchSlugs: ['bathroom-accessories'],
+    titleEn: 'Bathroom Accessories',
+    titleHi: 'बाथरूम एक्सेसरीज़',
+  },
+  {
+    id: 'sec-appliances',
+    primarySlug: 'fans-electrical-appliances',
+    matchSlugs: ['fans-electrical-appliances'],
+    titleEn: 'Electrical Appliances',
+    titleHi: 'इलेक्ट्रिकल उपकरण',
+  },
+  {
+    id: 'sec-household-agri',
+    primarySlug: 'household-utility-products',
+    matchSlugs: [
+      'household-utility-products',
+      'seeds-agricultural-products',
+      'pesticides-agricultural-supplies',
+    ],
+    titleEn: 'Household & Agriculture Products',
+    titleHi: 'घरेलू और कृषि उत्पाद',
+  },
+]
+
+const CATALOGUE_PAGE_STEP = 12
+
 export default function ProductCatalogue({
   categories,
   products,
@@ -95,6 +171,8 @@ export default function ProductCatalogue({
   onToggleCompare,
   onOpenDetail,
 }) {
+  const [visibleCount, setVisibleCount] = useState(CATALOGUE_PAGE_STEP)
+
   const localizedCatName = (cat) =>
     lang === 'hi'
       ? t.categoryNames?.[cat.slug] || cat.hindiName || cat.name
@@ -111,22 +189,43 @@ export default function ProductCatalogue({
     return map
   }, [categories, lang, t])
 
-  const countByCategory = useMemo(() => {
-    const counts = {}
-    products.forEach((p) => {
-      counts[p.categorySlug] = (counts[p.categorySlug] || 0) + 1
-    })
-    return counts
-  }, [products])
-
-  const featuredProducts = useMemo(
-    () => products.filter((p) => p.featured),
+  // Defense-in-depth: never expose inactive products publicly
+  const activeProducts = useMemo(
+    () => products.filter((p) => p.active !== false),
     [products],
   )
 
+  const countByCategory = useMemo(() => {
+    const counts = {}
+    activeProducts.forEach((p) => {
+      counts[p.categorySlug] = (counts[p.categorySlug] || 0) + 1
+    })
+    return counts
+  }, [activeProducts])
+
+  // Homepage Featured selection: strictly Active + Featured, capped at 8
+  const featuredProducts = useMemo(
+    () => activeProducts.filter((p) => p.featured).slice(0, 8),
+    [activeProducts],
+  )
+
+  // Smart category preview sections: max 4 active items each, prioritizing Featured first
+  const categorySections = useMemo(() => {
+    return HOME_CATEGORY_SECTIONS.map((sec) => {
+      const matched = activeProducts
+        .filter((p) => sec.matchSlugs.includes(p.categorySlug))
+        .sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)))
+      return {
+        ...sec,
+        totalCount: matched.length,
+        previewItems: matched.slice(0, 4),
+      }
+    }).filter((sec) => sec.totalCount > 0)
+  }, [activeProducts])
+
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
-    return products.filter((p) => {
+    return activeProducts.filter((p) => {
       if (selectedCategory !== 'all' && p.categorySlug !== selectedCategory) {
         return false
       }
@@ -144,12 +243,13 @@ export default function ProductCatalogue({
       return (
         p.name.toLowerCase().includes(q) ||
         (p.brand || '').toLowerCase().includes(q) ||
+        (p.subcategory || '').toLowerCase().includes(q) ||
         (p.description || '').toLowerCase().includes(q) ||
         catName.includes(q)
       )
     })
   }, [
-    products,
+    activeProducts,
     searchQuery,
     selectedCategory,
     selectedBrand,
@@ -157,6 +257,21 @@ export default function ProductCatalogue({
     favorites,
     categoryMap,
   ])
+
+  const displayedProducts = useMemo(
+    () => filteredProducts.slice(0, visibleCount),
+    [filteredProducts, visibleCount],
+  )
+  const hasMoreProducts = filteredProducts.length > displayedProducts.length
+
+  const jumpToFullCatalogue = (slug = 'all') => {
+    setSelectedCategory(slug)
+    setSelectedBrand('all')
+    setVisibleCount(CATALOGUE_PAGE_STEP)
+    document
+      .getElementById('catalogue-grid')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 
   const recentProducts = useMemo(
     () =>
@@ -316,40 +431,110 @@ export default function ProductCatalogue({
           })}
         </CarouselRow>
 
-        {/* 2. Featured Products Horizontal Carousel */}
+        {/* 2. Featured Products Horizontal Carousel (Active + Featured, max 8) */}
         {featuredProducts.length > 0 && (
-          <CarouselRow
-            badge={
-              <>
-                <Sparkles className="h-3 w-3 text-[#FFC400]" />
-                {t.catalogue.featuredBadge}
-              </>
-            }
-            title={t.catalogue.featuredTitle}
-            subtitle={t.catalogue.featuredSub}
-          >
-            {featuredProducts.map((product) => (
-              <div
-                key={product.id}
-                className="w-[272px] shrink-0 snap-start sm:w-[298px]"
+          <div className="space-y-4">
+            <CarouselRow
+              badge={
+                <>
+                  <Sparkles className="h-3 w-3 text-[#FFC400]" />
+                  {t.catalogue.featuredBadge}
+                </>
+              }
+              title={t.catalogue.featuredTitle}
+              subtitle={t.catalogue.featuredSub}
+            >
+              {featuredProducts.map((product) => (
+                <div
+                  key={product.id}
+                  className="w-[272px] shrink-0 snap-start sm:w-[298px]"
+                >
+                  <ProductCard
+                    product={product}
+                    categoryName={categoryMap[product.categorySlug] || 'Hardware'}
+                    whatsappNumber={settings.whatsappNumber}
+                    lang={lang}
+                    t={t}
+                    isFavorite={favorites.includes(product.id)}
+                    isInBasket={basketIds.includes(product.id)}
+                    isComparing={compareIds.includes(product.id)}
+                    onToggleFavorite={onToggleFavorite}
+                    onToggleBasket={onToggleBasket}
+                    onToggleCompare={onToggleCompare}
+                    onOpenDetail={onOpenDetail}
+                  />
+                </div>
+              ))}
+            </CarouselRow>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => jumpToFullCatalogue('all')}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE4F0] bg-white px-4 py-2 text-xs font-bold text-[#102F68] shadow-xs transition hover:border-[#FFC400] hover:bg-[#102F68] hover:text-[#FFC400]"
               >
-                <ProductCard
-                  product={product}
-                  categoryName={categoryMap[product.categorySlug] || 'Hardware'}
-                  whatsappNumber={settings.whatsappNumber}
-                  lang={lang}
-                  t={t}
-                  isFavorite={favorites.includes(product.id)}
-                  isInBasket={basketIds.includes(product.id)}
-                  isComparing={compareIds.includes(product.id)}
-                  onToggleFavorite={onToggleFavorite}
-                  onToggleBasket={onToggleBasket}
-                  onToggleCompare={onToggleCompare}
-                  onOpenDetail={onOpenDetail}
-                />
+                <span>{lang === 'hi' ? 'सभी उत्पाद देखें' : 'View All Products'}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* 2b. Smart Category-Based Preview Sections (max 4 active items, Featured first) */}
+        {categorySections.length > 0 && (
+          <div className="space-y-10">
+            {categorySections.map((sec) => (
+              <div
+                key={sec.id}
+                className="rounded-3xl border border-[#EAE2D0] bg-white/85 p-5 shadow-xs backdrop-blur-[2px] sm:p-6"
+              >
+                <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#9A7200]">
+                      {sec.totalCount}{' '}
+                      {sec.totalCount === 1
+                        ? t.catalogue.itemSingular
+                        : t.catalogue.itemPlural}
+                    </p>
+                    <h3
+                      className={`font-display mt-0.5 text-lg font-extrabold text-[#102F68] sm:text-xl ${
+                        lang === 'hi' ? 'font-hindi' : ''
+                      }`}
+                    >
+                      {lang === 'hi' ? sec.titleHi : sec.titleEn}
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => jumpToFullCatalogue(sec.primarySlug)}
+                    className="inline-flex items-center gap-1 rounded-full border border-[#E6DEC9] bg-[#FAF7F0] px-3.5 py-1.5 text-xs font-bold text-[#102F68] transition hover:border-[#FFC400] hover:bg-[#102F68] hover:text-[#FFC400]"
+                  >
+                    <span>{lang === 'hi' ? 'सभी देखें' : 'View All'}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  {sec.previewItems.map((product) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      categoryName={categoryMap[product.categorySlug] || sec.titleEn}
+                      whatsappNumber={settings.whatsappNumber}
+                      lang={lang}
+                      t={t}
+                      isFavorite={favorites.includes(product.id)}
+                      isInBasket={basketIds.includes(product.id)}
+                      isComparing={compareIds.includes(product.id)}
+                      onToggleFavorite={onToggleFavorite}
+                      onToggleBasket={onToggleBasket}
+                      onToggleCompare={onToggleCompare}
+                      onOpenDetail={onOpenDetail}
+                    />
+                  ))}
+                </div>
               </div>
             ))}
-          </CarouselRow>
+          </div>
         )}
 
         {/* 3. Full Filterable Multi-Row Product Grid */}
@@ -458,25 +643,42 @@ export default function ProductCatalogue({
           </div>
 
           {filteredProducts.length > 0 ? (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {filteredProducts.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  categoryName={categoryMap[product.categorySlug] || 'Hardware'}
-                  whatsappNumber={settings.whatsappNumber}
-                  lang={lang}
-                  t={t}
-                  isFavorite={favorites.includes(product.id)}
-                  isInBasket={basketIds.includes(product.id)}
-                  isComparing={compareIds.includes(product.id)}
-                  onToggleFavorite={onToggleFavorite}
-                  onToggleBasket={onToggleBasket}
-                  onToggleCompare={onToggleCompare}
-                  onOpenDetail={onOpenDetail}
-                />
-              ))}
-            </div>
+            <>
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {displayedProducts.map((product) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    categoryName={categoryMap[product.categorySlug] || 'Hardware'}
+                    whatsappNumber={settings.whatsappNumber}
+                    lang={lang}
+                    t={t}
+                    isFavorite={favorites.includes(product.id)}
+                    isInBasket={basketIds.includes(product.id)}
+                    isComparing={compareIds.includes(product.id)}
+                    onToggleFavorite={onToggleFavorite}
+                    onToggleBasket={onToggleBasket}
+                    onToggleCompare={onToggleCompare}
+                    onOpenDetail={onOpenDetail}
+                  />
+                ))}
+              </div>
+              {hasMoreProducts && (
+                <div className="mt-8 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount((c) => c + CATALOGUE_PAGE_STEP)}
+                    className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#102F68] px-6 text-xs font-bold text-[#FFC400] shadow-sm transition hover:bg-[#1A428A]"
+                  >
+                    <span>
+                      {lang === 'hi'
+                        ? `और उत्पाद देखें (${filteredProducts.length - displayedProducts.length} शेष)`
+                        : `Load More Products (${filteredProducts.length - displayedProducts.length} remaining)`}
+                    </span>
+                  </button>
+                </div>
+              )}
+            </>
           ) : (
             <div className="rounded-2xl border border-dashed border-[#DCE4F0] bg-[#F4F6FA] px-6 py-12 text-center">
               <p className="font-display text-lg font-bold text-[#102F68]">

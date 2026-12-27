@@ -117,6 +117,12 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ filename, dataUrl }),
     }),
+
+  importImage: (url, filename = 'imported-product') =>
+    request('/api/admin/import-image', {
+      method: 'POST',
+      body: JSON.stringify({ url, filename }),
+    }),
 }
 
 export function buildWhatsAppLink(phoneDigits, message) {
@@ -129,6 +135,13 @@ export function buildMapsUrl(query) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     query || 'Getalsud Bazar, Angara, Ranchi, Jharkhand 835103',
   )}`
+}
+
+export function normalizeAvailability(value) {
+  const raw = String(value || '').trim().toLowerCase().replace(/[\s-]+/g, '_')
+  if (raw === 'in_stock' || raw === 'instock' || raw === 'available') return 'in_stock'
+  if (raw === 'out_of_stock' || raw === 'outofstock' || raw === 'unavailable') return 'out_of_stock'
+  return 'confirm'
 }
 
 export function formatProductPrice(product, lang = 'en') {

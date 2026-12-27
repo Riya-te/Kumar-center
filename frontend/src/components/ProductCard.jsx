@@ -1,8 +1,8 @@
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion'
 import { Check, ClipboardPlus, Heart, MessageCircle, Scale } from 'lucide-react'
-import { memo } from 'react'
+import { memo, useState } from 'react'
 import { isIllustrativeKey, resolveImageSrc } from '../data/media'
-import { buildWhatsAppLink, formatProductPrice } from '../lib/api'
+import { buildWhatsAppLink, formatProductPrice, normalizeAvailability } from '../lib/api'
 import IllustrativeVisual from './IllustrativeVisual'
 
 function ProductCard({
@@ -20,6 +20,7 @@ function ProductCard({
   onOpenDetail,
 }) {
   const shouldReduceMotion = useReducedMotion()
+  const [failedSrc, setFailedSrc] = useState(null)
   const mx = useMotionValue(0)
   const my = useMotionValue(0)
   const rotateX = useSpring(useTransform(my, [-0.5, 0.5], [4, -4]), {
@@ -31,7 +32,8 @@ function ProductCard({
     damping: 22,
   })
 
-  const imgSrc = resolveImageSrc(product)
+  const rawImgSrc = resolveImageSrc(product)
+  const imgSrc = rawImgSrc && rawImgSrc !== failedSrc ? rawImgSrc : null
   const isSample =
     product.isIllustrative || isIllustrativeKey(product.imageKey, product.imageUrl)
 
@@ -40,7 +42,7 @@ function ProductCard({
     confirm: { label: t.catalogue.confirmAvailability, cls: 'bg-[#FFF8DC] text-[#7A5900] border-[#FFC400]/45' },
     out_of_stock: { label: t.catalogue.unavailable, cls: 'bg-slate-200 text-slate-700 border-slate-300' },
   }
-  const avail = availMap[product.availability] || availMap.confirm
+  const avail = availMap[normalizeAvailability(product.availability)] || availMap.confirm
 
   const localizedDesc =
     lang === 'hi' && t.productDescriptions?.[product.id]
@@ -92,6 +94,7 @@ function ProductCard({
             alt={product.name}
             loading="lazy"
             decoding="async"
+            onError={() => setFailedSrc(imgSrc)}
             className="h-full w-full object-cover object-center brightness-[1.03] contrast-[1.02] transition-transform duration-500 group-hover:scale-105"
           />
         ) : (

@@ -8,9 +8,9 @@ import {
   Scale,
   X,
 } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { isIllustrativeKey, resolveImageSrc } from '../data/media'
-import { buildWhatsAppLink, formatProductPrice } from '../lib/api'
+import { buildWhatsAppLink, formatProductPrice, normalizeAvailability } from '../lib/api'
 import IllustrativeVisual from './IllustrativeVisual'
 
 export function ProductDetailModal({
@@ -25,6 +25,8 @@ export function ProductDetailModal({
   onToggleBasket,
   onClose,
 }) {
+  const [failedSrc, setFailedSrc] = useState(null)
+
   useEffect(() => {
     if (!product) return
     const onKey = (e) => {
@@ -40,7 +42,8 @@ export function ProductDetailModal({
     out_of_stock: { label: t.catalogue.unavailable, cls: 'bg-slate-200 text-slate-700' },
   }
 
-  const imgSrc = product ? resolveImageSrc(product) : null
+  const rawImgSrc = product ? resolveImageSrc(product) : null
+  const imgSrc = rawImgSrc && rawImgSrc !== failedSrc ? rawImgSrc : null
   const localizedDesc = product
     ? lang === 'hi' && t.productDescriptions?.[product.id]
       ? t.productDescriptions[product.id]
@@ -82,6 +85,7 @@ export function ProductDetailModal({
                   src={imgSrc}
                   alt={product.name}
                   decoding="async"
+                  onError={() => setFailedSrc(imgSrc)}
                   className="h-full w-full object-cover"
                 />
               ) : (
@@ -112,10 +116,10 @@ export function ProductDetailModal({
                 <div className="mt-2.5 flex flex-wrap items-center gap-2">
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                      (availMap[product.availability] || availMap.confirm).cls
+                      (availMap[normalizeAvailability(product.availability)] || availMap.confirm).cls
                     }`}
                   >
-                    {(availMap[product.availability] || availMap.confirm).label}
+                    {(availMap[normalizeAvailability(product.availability)] || availMap.confirm).label}
                   </span>
                   {product.brand && (
                     <span className="rounded-full bg-[#F4F6FA] px-2.5 py-0.5 text-[11px] font-bold text-[#102F68]">
@@ -321,7 +325,7 @@ export function CompareModal({
                       </p>
                       <p className="mt-1 text-xs text-[#172033]/80">
                         <span className="font-bold">{t.catalogue.statusLabel}:</span>{' '}
-                        {availMap[p.availability] || t.catalogue.confirmAvailability}
+                        {availMap[normalizeAvailability(p.availability)] || t.catalogue.confirmAvailability}
                       </p>
                       <p className={`mt-2 flex-1 text-xs leading-relaxed text-[#172033]/75 ${lang === 'hi' ? 'font-hindi' : ''}`}>
                         {lang === 'hi' && t.productDescriptions?.[p.id]
