@@ -10,6 +10,7 @@ const { z } = require('zod')
 const {
   initStore,
   getStore,
+  reloadAuthState,
   saveStore,
   getStorageMode,
   appendActivity,
@@ -226,7 +227,11 @@ const uploadSchema = z.object({
 function resolveAdminAuth(store) {
   // Prefer persistent store record provisioned via `npm run provision-admin`.
   if (store.adminAuth?.email && store.adminAuth?.passwordHash) {
-    return store.adminAuth
+    return {
+      ...store.adminAuth,
+      email: String(store.adminAuth.email).trim().toLowerCase(),
+      passwordHash: String(store.adminAuth.passwordHash).trim(),
+    }
   }
   // Optional environment-only hash bootstrap (never a hardcoded password!)
   if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD_HASH) {
@@ -341,7 +346,8 @@ app.post('/api/enquiries', enquiryLimiter, async (req, res) => {
 })
 
 // ───────────────────── Admin Auth Routes ─────────────────────
-app.get('/api/auth/me', (req, res) => {
+app.get('/api/auth/me', async (req, res) => {
+  await reloadAuthState()
   const store = getStore()
   const session = findSessionFromRequest(req, store)
   if (!session) {
@@ -365,6 +371,9 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
     return res.status(400).json({ error: 'Invalid credentials.' })
   }
 
+  // Always read latest adminAuth & lockout state so CLI provisioning/rotation
+  // takes effect immediately even if the server was already running.
+  await reloadAuthState()
   const store = getStore()
   const adminAuth = resolveAdminAuth(store)
   const now = Date.now()
@@ -427,7 +436,16 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
   })
 })
 
-app.post('/api/auth/logout', requireAdmin, verifyCsrf, async (req, res) => {
+async function refreshAuthMiddleware(_req, _res, next) {
+  try {
+    await reloadAuthState()
+  } catch {
+    // Proceed with cached session state on transient read issue
+  }
+  next()
+}
+
+app.post('/api/auth/logout', refreshAuthMiddleware, requireAdmin, verifyCsrf, async (req, res) => {
   const store = getStore()
   const targetHash = req.session?.tokenHash
   store.sessions = (store.sessions || []).filter((s) => s.tokenHash !== targetHash)
@@ -437,7 +455,7 @@ app.post('/api/auth/logout', requireAdmin, verifyCsrf, async (req, res) => {
   res.json({ ok: true })
 })
 
-app.post('/api/auth/change-password', requireAdmin, verifyCsrf, async (req, res) => {
+app.post('/api/auth/change-password', refreshAuthMiddleware, requireAdmin, verifyCsrf, async (req, res) => {
   const parsed = changePasswordSchema.safeParse(req.body)
   if (!parsed.success) {
     return res.status(400).json({
@@ -487,8 +505,8 @@ app.post('/api/auth/change-password', requireAdmin, verifyCsrf, async (req, res)
 })
 
 // ───────────────────── Protected Admin Routes ─────────────────────
-// Every admin route requires BOTH valid server-managed session AND CSRF verification on mutations.
-app.use('/api/admin', requireAdmin, verifyCsrf)
+// Refresh auth state before validating sessions so CLI revocations apply immediately.
+app.use('/api/admin', refreshAuthMiddleware, requireAdmin, verifyCsrf)
 
 app.get('/api/admin/overview', (_req, res) => {
   const store = getStore()

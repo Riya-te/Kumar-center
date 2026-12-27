@@ -27,23 +27,50 @@ function promptLine(question) {
 
 function promptHidden(question) {
   return new Promise((resolve) => {
-    const rl = readline.createInterface({
-      input: process.stdin,
-      output: process.stdout,
-      terminal: true,
-    })
-    const origWrite = rl._writeToOutput
-    rl._writeToOutput = function writeMuted(str) {
-      if (str.includes('\n') || str.includes('\r')) {
-        origWrite.call(rl, '\n')
-      } else {
-        origWrite.call(rl, '*')
+    const stdin = process.stdin
+    const stdout = process.stdout
+    let value = ''
+
+    // Ensure clean visible prompt text (never masked to asterisks)
+    stdout.write(question)
+    stdin.setRawMode(true)
+    stdin.resume()
+    stdin.setEncoding('utf8')
+
+    const onData = (chunk) => {
+      for (const ch of chunk) {
+        if (ch === '\r' || ch === '\n') {
+          stdin.setRawMode(false)
+          stdin.pause()
+          stdin.removeListener('data', onData)
+          stdout.write('\n')
+          resolve(value)
+          return
+        }
+        // Ctrl+C cancels cleanly without saving anything
+        if (ch === '\u0003') {
+          stdin.setRawMode(false)
+          stdin.pause()
+          stdin.removeListener('data', onData)
+          stdout.write('\n')
+          process.exit(130)
+        }
+        // Backspace / Delete removes last typed character safely on Windows & POSIX
+        if (ch === '\u0008' || ch === '\u007f') {
+          if (value.length > 0) {
+            value = value.slice(0, -1)
+            stdout.write('\b \b')
+          }
+          continue
+        }
+        // Skip remaining control characters / escape codes
+        if (ch < ' ') continue
+        value += ch
+        stdout.write('*')
       }
     }
-    rl.question(question, (answer) => {
-      rl.close()
-      resolve(answer)
-    })
+
+    stdin.on('data', onData)
   })
 }
 

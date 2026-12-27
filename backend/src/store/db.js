@@ -55,7 +55,9 @@ async function initStore() {
         cache = getDefaultStore()
         await StateModel.create({ key: 'kumar-center-state', payload: cache })
       }
-      console.log('[DB] Connected to MongoDB successfully.')
+      console.log(
+        `[DB] Connected to MongoDB successfully (database: ${mongoose.connection.name}, collection: ${StateModel.collection.name}).`,
+      )
       return { mode }
     } catch (err) {
       console.warn(
@@ -94,6 +96,38 @@ function getStore() {
   return cache
 }
 
+/**
+ * Reloads only authentication state (`adminAuth` and `sessions`) directly from
+ * MongoDB or the JSON file so CLI provisioning, credential rotation, and session
+ * revocation performed in another process take effect immediately without
+ * overwriting products, categories, brands, gallery, settings, or enquiries.
+ */
+async function reloadAuthState() {
+  const current = getStore()
+  if (mode === 'mongo') {
+    const doc = await StateModel.findOne(
+      { key: 'kumar-center-state' },
+      { 'payload.adminAuth': 1, 'payload.sessions': 1 },
+    ).lean()
+    if (doc?.payload) {
+      current.adminAuth = doc.payload.adminAuth ?? null
+      current.sessions = Array.isArray(doc.payload.sessions) ? doc.payload.sessions : []
+    }
+    return current
+  }
+
+  if (fs.existsSync(STORE_FILE)) {
+    try {
+      const disk = JSON.parse(fs.readFileSync(STORE_FILE, 'utf8'))
+      current.adminAuth = disk.adminAuth ?? null
+      current.sessions = Array.isArray(disk.sessions) ? disk.sessions : []
+    } catch {
+      // Keep existing cache if file is temporarily unavailable
+    }
+  }
+  return current
+}
+
 async function saveStore(nextStore) {
   cache = nextStore
   if (mode === 'mongo') {
@@ -128,6 +162,7 @@ function appendActivity(action, detail) {
 module.exports = {
   initStore,
   getStore,
+  reloadAuthState,
   saveStore,
   getStorageMode,
   appendActivity,
