@@ -432,7 +432,7 @@
       "brand": "Anchor / Goldmedal",
       "description": "1-way switches, twin sockets, 3-pin sockets, and bell push modules stocked in multiple sizes.",
       "specifications": "",
-      "availability": "confirm",
+      "availability": "in_stock",
       "featured": true,
       "imageKey": "electricalShowcase",
       "isIllustrative": false
@@ -456,7 +456,7 @@
       "brand": "Bajaj / Goldmedal / Roxy / Racheta",
       "description": "Ceiling fan range photographed in-store across multiple everyday colours and finishes.",
       "specifications": "",
-      "availability": "confirm",
+      "availability": "in_stock",
       "featured": true,
       "imageKey": "fans",
       "isIllustrative": false
@@ -492,7 +492,7 @@
       "brand": "Agro Prince",
       "description": "Plumbing pipe lengths for household water supply, drainage, and general construction use.",
       "specifications": "",
-      "availability": "confirm",
+      "availability": "in_stock",
       "featured": true,
       "imageKey": "plumbingPipes",
       "isIllustrative": false
@@ -540,7 +540,7 @@
       "brand": "Bosch",
       "description": "Agricultural and masonry hand tools including shovels, fork heads, trowels, screwdrivers, and cutters.",
       "specifications": "",
-      "availability": "confirm",
+      "availability": "in_stock",
       "featured": true,
       "imageKey": "handTools",
       "isIllustrative": false
@@ -552,7 +552,7 @@
       "brand": "Pharox LED / Goldmedal / Surya",
       "description": "Illustrative listing — contact Kumar Center to confirm available wattages and models.",
       "specifications": "",
-      "availability": "confirm",
+      "availability": "in_stock",
       "featured": false,
       "imageKey": "illus-lighting",
       "isIllustrative": true
@@ -564,7 +564,7 @@
       "brand": "Link Locks / Godrej",
       "description": "Illustrative listing — enquire for padlocks, latches, tower bolts, and door hardware options.",
       "specifications": "",
-      "availability": "confirm",
+      "availability": "in_stock",
       "featured": false,
       "imageKey": "illus-locks",
       "isIllustrative": true
@@ -576,7 +576,7 @@
       "brand": "",
       "description": "Illustrative listing — contact the counter for available holders, racks, and bath fittings.",
       "specifications": "",
-      "availability": "confirm",
+      "availability": "in_stock",
       "featured": false,
       "imageKey": "illus-bathroom",
       "isIllustrative": true
@@ -624,7 +624,7 @@
       "brand": "",
       "description": "Illustrative listing — seasonal seeds and practical agricultural inputs. Confirm stock at the shop.",
       "specifications": "",
-      "availability": "confirm",
+      "availability": "in_stock",
       "featured": false,
       "imageKey": "illus-seeds",
       "isIllustrative": true
@@ -824,10 +824,88 @@
   "enquiries": [],
   "activityLog": [
     {
+      "id": "act-1798377806805-510g",
+      "action": "Product status changed",
+      "detail": "LED Bulbs & Everyday Lighting",
+      "timestamp": "2026-12-27T13:23:26.805Z"
+    },
+    {
+      "id": "act-1798377801396-u8cp",
+      "action": "Product status changed",
+      "detail": "Shovels, Phawda & Hand Tools",
+      "timestamp": "2026-12-27T13:23:21.396Z"
+    },
+    {
+      "id": "act-1798377797314-hlgc",
+      "action": "Product status changed",
+      "detail": "Bathroom Utility Accessories",
+      "timestamp": "2026-12-27T13:23:17.314Z"
+    },
+    {
+      "id": "act-1798377791438-n680",
+      "action": "Product status changed",
+      "detail": "Seasonal Seeds & Farming Products",
+      "timestamp": "2026-12-27T13:23:11.438Z"
+    },
+    {
+      "id": "act-1798377785861-xgan",
+      "action": "Product status changed",
+      "detail": "Door Locks, Hinges & Handles",
+      "timestamp": "2026-12-27T13:23:05.861Z"
+    },
+    {
+      "id": "act-1798377779105-7i61",
+      "action": "Product status changed",
+      "detail": "PVC & UPVC Plumbing Pipes",
+      "timestamp": "2026-12-27T13:22:59.105Z"
+    },
+    {
+      "id": "act-1798377771997-p38t",
+      "action": "Product status changed",
+      "detail": "High-Speed Ceiling Fans",
+      "timestamp": "2026-12-27T13:22:51.997Z"
+    },
+    {
+      "id": "act-1798377760067-vg71",
+      "action": "Product status changed",
+      "detail": "Modular Switches & Sockets",
+      "timestamp": "2026-12-27T13:22:40.068Z"
+    },
+    {
+      "id": "act-1798377735596-uzoq",
+      "action": "Admin signed in",
+      "detail": "Authenticated session started",
+      "timestamp": "2026-12-27T13:22:15.596Z"
+    },
+    {
+      "id": "act-1798377579668-stkv",
+      "action": "Admin account provisioned",
+      "detail": "CLI setup",
+      "timestamp": "2026-12-27T13:19:39.668Z"
+    },
+    {
       "id": "act-1798283772288-abia",
       "action": "Enquiry deleted",
       "detail": "Test Check",
       "timestamp": "2026-12-26T11:16:12.288Z"
+    }
+  ],
+  "adminAuth": {
+    "email": "kumarcenter0103@gmail.com",
+    "passwordHash": "scrypt:ba2c104264f598dea691b0c41fd63304:e22e788f2603c484715498c68610a2a9109a01bea68a08abb152a813f75696de6479381c838881dfc3cae57019a52e6293bd2d4658bba2b2dba6aa16115d2cc4",
+    "role": "owner",
+    "failedAttempts": 0,
+    "lockedUntil": null,
+    "passwordChangedAt": "2026-12-27T13:19:39.666Z"
+  },
+  "sessions": [
+    {
+      "tokenHash": "164bdc9d3d0173e80d527751c52fe441a04368808cc42b905526e8e6b83f40eb",
+      "csrfToken": "k4wTXrzCQmaGC5kQXzaquhpx9G1Fs--x",
+      "email": "kumarcenter0103@gmail.com",
+      "role": "owner",
+      "createdAt": 1798377735595,
+      "expiresAt": 1798420935595
     }
   ]
 }

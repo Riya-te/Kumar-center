@@ -1,11 +1,27 @@
+// CSRF token is kept strictly in JS memory (never localStorage or sessionStorage).
+let csrfTokenMemory = ''
+
+export function setCsrfToken(token) {
+  csrfTokenMemory = typeof token === 'string' ? token : ''
+}
+
+export function clearCsrfToken() {
+  csrfTokenMemory = ''
+}
+
 async function request(url, options = {}) {
+  const method = (options.method || 'GET').toUpperCase()
+  const isMutation = method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS'
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(isMutation && csrfTokenMemory ? { 'X-CSRF-Token': csrfTokenMemory } : {}),
+    ...(options.headers || {}),
+  }
+
   const res = await fetch(url, {
     credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options.headers || {}),
-    },
     ...options,
+    headers,
   })
   const contentType = res.headers.get('content-type') || ''
   const data = contentType.includes('application/json') ? await res.json() : null
@@ -21,13 +37,34 @@ export const api = {
     request('/api/enquiries', { method: 'POST', body: JSON.stringify(payload) }),
 
   // Admin auth
-  checkAuth: () => request('/api/auth/me'),
-  login: (credentials) =>
-    request('/api/auth/login', {
+  checkAuth: async () => {
+    const data = await request('/api/auth/me')
+    if (data?.csrfToken) setCsrfToken(data.csrfToken)
+    return data
+  },
+  login: async (credentials) => {
+    const data = await request('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify(credentials),
-    }),
-  logout: () => request('/api/auth/logout', { method: 'POST' }),
+    })
+    if (data?.csrfToken) setCsrfToken(data.csrfToken)
+    return data
+  },
+  logout: async () => {
+    try {
+      return await request('/api/auth/logout', { method: 'POST' })
+    } finally {
+      clearCsrfToken()
+    }
+  },
+  changePassword: async (payload) => {
+    const data = await request('/api/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    })
+    if (data?.csrfToken) setCsrfToken(data.csrfToken)
+    return data
+  },
 
   // Admin overview & CRUD
   getAdminOverview: () => request('/api/admin/overview'),
@@ -35,6 +72,11 @@ export const api = {
     request('/api/admin/products', { method: 'POST', body: JSON.stringify(payload) }),
   updateProduct: (id, payload) =>
     request(`/api/admin/products/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  quickUpdateProduct: (id, payload) =>
+    request(`/api/admin/products/${id}/quick`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
   deleteProduct: (id) =>
     request(`/api/admin/products/${id}`, { method: 'DELETE' }),
 
@@ -87,4 +129,11 @@ export function buildMapsUrl(query) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     query || 'Getalsud Bazar, Angara, Ranchi, Jharkhand 835103',
   )}`
+}
+
+export function formatProductPrice(product, lang = 'en') {
+  if (product?.priceType === 'fixed' && Number(product.price) > 0) {
+    return `₹${Number(product.price).toLocaleString('en-IN')}`
+  }
+  return lang === 'hi' ? 'पूछताछ पर मूल्य' : 'Price on Request'
 }

@@ -1,9 +1,11 @@
 const crypto = require('crypto')
 
 const COOKIE_NAME = 'kc_admin_session'
+const SESSION_TTL_MS = 1000 * 60 * 60 * 12 // 12 hours
+const SCRYPT_OPTS = { N: 16384, r: 8, p: 1 }
 
 /**
- * Helmet-equivalent HTTP security headers without external native dependencies.
+ * Helmet-equivalent HTTP security headers without extra native dependencies.
  */
 function securityHeaders(_req, res, next) {
   res.setHeader('X-Content-Type-Options', 'nosniff')
@@ -22,7 +24,7 @@ function securityHeaders(_req, res, next) {
 }
 
 /**
- * Simple in-memory sliding-window rate limiter per IP.
+ * Sliding-window in-memory rate limiter per client IP.
  */
 function createRateLimiter({ windowMs, max, message }) {
   const hits = new Map()
@@ -50,9 +52,6 @@ function createRateLimiter({ windowMs, max, message }) {
   }
 }
 
-/**
- * Minimal RFC-compliant Cookie header parser.
- */
 function parseCookies(req) {
   const header = req.headers.cookie
   const result = {}
@@ -61,109 +60,223 @@ function parseCookies(req) {
     const idx = part.indexOf('=')
     if (idx === -1) return
     const key = part.slice(0, idx).trim()
-    const val = decodeURIComponent(part.slice(idx + 1).trim())
-    result[key] = val
+    try {
+      result[key] = decodeURIComponent(part.slice(idx + 1).trim())
+    } catch {
+      result[key] = ''
+    }
   })
   return result
 }
 
-function getSessionSecret() {
-  if (process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 16) {
-    return process.env.SESSION_SECRET
-  }
-  // Ephemeral runtime secret fallback for local dev only
-  if (!global.__kcDevSecret) {
-    global.__kcDevSecret = crypto.randomBytes(32).toString('hex')
-  }
-  return global.__kcDevSecret
+function timingSafeEqualStr(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string') return false
+  const bufA = Buffer.from(a, 'utf8')
+  const bufB = Buffer.from(b, 'utf8')
+  if (bufA.length !== bufB.length) return false
+  return crypto.timingSafeEqual(bufA, bufB)
 }
 
 function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
-  const derived = crypto.scryptSync(password, salt, 64).toString('hex')
-  return `${salt}:${derived}`
+  const derived = crypto.scryptSync(password, salt, 64, SCRYPT_OPTS).toString('hex')
+  return `scrypt:${salt}:${derived}`
 }
 
 function verifyPassword(password, storedHash) {
-  const [salt, expectedHex] = (storedHash || '').split(':')
+  if (typeof password !== 'string' || typeof storedHash !== 'string') return false
+  const parts = storedHash.split(':')
+  const isTagged = parts[0] === 'scrypt' && parts.length === 3
+  const salt = isTagged ? parts[1] : parts[0]
+  const expectedHex = isTagged ? parts[2] : parts[1]
   if (!salt || !expectedHex) return false
-  const derived = crypto.scryptSync(password, salt, 64)
-  const expected = Buffer.from(expectedHex, 'hex')
-  if (derived.length !== expected.length) return false
-  return crypto.timingSafeEqual(derived, expected)
-}
-
-function createSessionToken(payload) {
-  const data = Buffer.from(JSON.stringify(payload)).toString('base64url')
-  const sig = crypto
-    .createHmac('sha256', getSessionSecret())
-    .update(data)
-    .digest('base64url')
-  return `${data}.${sig}`
-}
-
-function verifySessionToken(token) {
-  if (!token || typeof token !== 'string') return null
-  const [data, sig] = token.split('.')
-  if (!data || !sig) return null
-  const expectedSig = crypto
-    .createHmac('sha256', getSessionSecret())
-    .update(data)
-    .digest('base64url')
-  const a = Buffer.from(sig)
-  const b = Buffer.from(expectedSig)
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null
   try {
-    const parsed = JSON.parse(Buffer.from(data, 'base64url').toString('utf8'))
-    if (!parsed.exp || Date.now() > parsed.exp) return null
-    return parsed
+    const derived = crypto.scryptSync(password, salt, 64, SCRYPT_OPTS)
+    const expected = Buffer.from(expectedHex, 'hex')
+    if (derived.length !== expected.length) return false
+    return crypto.timingSafeEqual(derived, expected)
   } catch {
-    return null
+    return false
   }
 }
 
-function setSessionCookie(res, token) {
+// Precomputed dummy hash to equalize timing when email does not match
+const DUMMY_PASSWORD_HASH = hashPassword(crypto.randomBytes(24).toString('hex'))
+
+function validateStrongPassword(password) {
+  if (typeof password !== 'string' || password.length < 10) {
+    return 'Password must be at least 10 characters long.'
+  }
+  if (password.length > 128) {
+    return 'Password must be 128 characters or fewer.'
+  }
+  if (!/[a-z]/.test(password) || !/[A-Z]/.test(password)) {
+    return 'Password must include both uppercase and lowercase letters.'
+  }
+  if (!/[0-9]/.test(password) && !/[^A-Za-z0-9]/.test(password)) {
+    return 'Password must include at least one number or symbol.'
+  }
+  return null
+}
+
+function hashSessionToken(rawToken) {
+  return crypto.createHash('sha256').update(String(rawToken)).digest('hex')
+}
+
+function generateSessionRecord({ email, role }) {
+  const rawToken = crypto.randomBytes(32).toString('base64url')
+  const csrfToken = crypto.randomBytes(24).toString('base64url')
+  const now = Date.now()
+  return {
+    rawToken,
+    record: {
+      tokenHash: hashSessionToken(rawToken),
+      csrfToken,
+      email,
+      role: role || 'owner',
+      createdAt: now,
+      expiresAt: now + SESSION_TTL_MS,
+    },
+  }
+}
+
+function pruneExpiredSessions(store) {
+  const now = Date.now()
+  const existing = Array.isArray(store.sessions) ? store.sessions : []
+  store.sessions = existing.filter((s) => s && s.expiresAt > now)
+  return store.sessions
+}
+
+function findSessionFromRequest(req, store) {
+  const cookies = parseCookies(req)
+  const rawToken = cookies[COOKIE_NAME]
+  if (!rawToken || rawToken.length < 20) return null
+  const tokenHash = hashSessionToken(rawToken)
+  const sessions = pruneExpiredSessions(store)
+  return sessions.find((s) => timingSafeEqualStr(s.tokenHash, tokenHash)) || null
+}
+
+function getCookieSameSite() {
+  const configured = (process.env.COOKIE_SAMESITE || 'Strict').trim()
+  return ['Strict', 'Lax', 'None'].includes(configured) ? configured : 'Strict'
+}
+
+function setSessionCookie(res, rawToken) {
   const isProd = process.env.NODE_ENV === 'production'
+  const sameSite = getCookieSameSite()
   const parts = [
-    `${COOKIE_NAME}=${encodeURIComponent(token)}`,
+    `${COOKIE_NAME}=${encodeURIComponent(rawToken)}`,
     'Path=/',
     'HttpOnly',
-    'SameSite=Lax',
-    `Max-Age=${60 * 60 * 12}`, // 12 hours
+    `SameSite=${sameSite}`,
+    `Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}`,
   ]
-  if (isProd) parts.push('Secure')
+  if (isProd || sameSite === 'None') parts.push('Secure')
   res.setHeader('Set-Cookie', parts.join('; '))
 }
 
 function clearSessionCookie(res) {
-  res.setHeader(
-    'Set-Cookie',
-    `${COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`,
-  )
+  const isProd = process.env.NODE_ENV === 'production'
+  const sameSite = getCookieSameSite()
+  const parts = [
+    `${COOKIE_NAME}=`,
+    'Path=/',
+    'HttpOnly',
+    `SameSite=${sameSite}`,
+    'Max-Age=0',
+  ]
+  if (isProd || sameSite === 'None') parts.push('Secure')
+  res.setHeader('Set-Cookie', parts.join('; '))
 }
 
-function getAuthenticatedAdmin(req) {
-  const cookies = parseCookies(req)
-  const token = cookies[COOKIE_NAME]
-  return verifySessionToken(token)
-}
-
-function requireAdmin(req, res, next) {
-  const admin = getAuthenticatedAdmin(req)
-  if (!admin) {
-    return res.status(401).json({ error: 'Authentication required.' })
+function createAuthMiddleware(getStore, allowedOrigins) {
+  function requireAdmin(req, res, next) {
+    const store = getStore()
+    const session = findSessionFromRequest(req, store)
+    if (!session) {
+      return res.status(401).json({ error: 'Authentication required.' })
+    }
+    req.admin = { email: session.email, role: session.role }
+    req.session = session
+    next()
   }
-  req.admin = admin
-  next()
+
+  function verifyCsrf(req, res, next) {
+    const method = (req.method || 'GET').toUpperCase()
+    if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') {
+      return next()
+    }
+    const origin = req.headers.origin
+    if (origin && Array.isArray(allowedOrigins) && !allowedOrigins.includes(origin)) {
+      return res.status(403).json({ error: 'Cross-origin request denied.' })
+    }
+    const provided = String(req.headers['x-csrf-token'] || '')
+    const expected = req.session?.csrfToken || ''
+    if (!provided || !expected || !timingSafeEqualStr(provided, expected)) {
+      return res.status(403).json({ error: 'Invalid or missing CSRF token.' })
+    }
+    next()
+  }
+
+  return { requireAdmin, verifyCsrf }
+}
+
+/**
+ * Validates URLs used for product/category/brand/gallery images to prevent
+ * javascript: or arbitrary data: XSS vectors.
+ */
+function isSafeMediaUrl(url) {
+  if (!url) return true
+  const trimmed = String(url).trim()
+  if (trimmed.startsWith('/uploads/') && !trimmed.includes('..')) return true
+  try {
+    const parsed = new URL(trimmed)
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:'
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Inspects binary magic bytes to verify uploaded files are genuinely PNG/JPEG/WebP.
+ */
+function verifyImageMagicBytes(buffer, ext) {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 12) return false
+  if (ext === 'png') {
+    return (
+      buffer[0] === 0x89 &&
+      buffer[1] === 0x50 &&
+      buffer[2] === 0x4e &&
+      buffer[3] === 0x47
+    )
+  }
+  if (ext === 'jpeg') {
+    return buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff
+  }
+  if (ext === 'webp') {
+    return (
+      buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+    )
+  }
+  return false
 }
 
 module.exports = {
+  COOKIE_NAME,
+  DUMMY_PASSWORD_HASH,
   securityHeaders,
   createRateLimiter,
   hashPassword,
   verifyPassword,
-  createSessionToken,
+  validateStrongPassword,
+  hashSessionToken,
+  generateSessionRecord,
+  pruneExpiredSessions,
+  findSessionFromRequest,
   setSessionCookie,
   clearSessionCookie,
-  getAuthenticatedAdmin,
-  requireAdmin,
+  createAuthMiddleware,
+  isSafeMediaUrl,
+  verifyImageMagicBytes,
+  timingSafeEqualStr,
 }

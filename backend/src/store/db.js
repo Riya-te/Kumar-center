@@ -21,6 +21,8 @@ function getDefaultStore() {
     settings: INITIAL_SETTINGS,
     enquiries: [],
     activityLog: [],
+    adminAuth: null,
+    sessions: [],
   }
 }
 

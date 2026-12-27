@@ -5,31 +5,50 @@ import {
   ClipboardList,
   ExternalLink,
   ImagePlus,
+  KeyRound,
   Layers,
   LayoutDashboard,
   Lock,
   LogOut,
+  Menu,
   MessageCircle,
   Package,
+  PackageCheck,
   Pencil,
   Plus,
+  Search,
   Settings,
+  ShieldCheck,
   Trash2,
+  X,
 } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { MEDIA_MAP, MEDIA_OPTIONS, resolveImageSrc } from '../data/media'
-import { api, buildWhatsAppLink } from '../lib/api'
+import { api, buildWhatsAppLink, formatProductPrice } from '../lib/api'
+
+const AdminOverview3D = lazy(() => import('../components/AdminOverview3D'))
 
 const TABS = [
   { id: 'overview', label: 'Overview', Icon: LayoutDashboard },
   { id: 'products', label: 'Products', Icon: Package },
+  { id: 'availability', label: 'Availability', Icon: PackageCheck },
   { id: 'categories', label: 'Categories', Icon: Layers },
   { id: 'brands', label: 'Brands', Icon: Award },
   { id: 'gallery', label: 'Gallery', Icon: Camera },
   { id: 'enquiries', label: 'Enquiries', Icon: ClipboardList },
-  { id: 'settings', label: 'Website', Icon: Settings },
+  { id: 'settings', label: 'Store Settings', Icon: Settings },
+  { id: 'security', label: 'Security', Icon: ShieldCheck },
 ]
+
+const AVAIL_BADGES = {
+  in_stock: { label: 'In Stock', cls: 'border-emerald-200 bg-emerald-50 text-emerald-800' },
+  confirm: { label: 'Confirm', cls: 'border-[#FFC400]/50 bg-[#FFF8DC] text-[#7A5900]' },
+  out_of_stock: { label: 'Unavailable', cls: 'border-slate-300 bg-slate-100 text-slate-700' },
+}
+
+const INPUT_CLS =
+  'h-10 w-full rounded-xl border border-[#E6DEC9] bg-[#FCFBF7] px-3 text-sm text-[#172033] transition focus:border-[#102F68] focus:bg-white focus:outline-none'
 
 function ImagePickerField({ imageKey, imageUrl, onChangeKey, onChangeUrl, onToast }) {
   const [uploading, setUploading] = useState(false)
@@ -51,7 +70,7 @@ function ImagePickerField({ imageKey, imageUrl, onChangeKey, onChangeUrl, onToas
       })
       const res = await api.uploadImage(file.name, dataUrl)
       onChangeUrl(res.url)
-      onToast?.('success', 'Image uploaded successfully.')
+      onToast?.('success', 'Image uploaded securely.')
     } catch (err) {
       onToast?.('error', err.message)
     } finally {
@@ -62,11 +81,18 @@ function ImagePickerField({ imageKey, imageUrl, onChangeKey, onChangeUrl, onToas
 
   return (
     <div className="space-y-2">
+      <input
+        type="text"
+        placeholder="Paste image URL (https://...) or upload below"
+        value={imageUrl || ''}
+        onChange={(e) => onChangeUrl(e.target.value)}
+        className={INPUT_CLS}
+      />
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <select
           value={imageKey || ''}
           onChange={(e) => onChangeKey(e.target.value)}
-          className="h-10 rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] px-3 text-xs font-medium text-[#172033]"
+          className="h-10 rounded-xl border border-[#E6DEC9] bg-[#FCFBF7] px-3 text-xs font-medium text-[#172033] focus:border-[#102F68] focus:outline-none"
         >
           <option value="">Select built-in photo...</option>
           {MEDIA_OPTIONS.map((opt) => (
@@ -75,9 +101,9 @@ function ImagePickerField({ imageKey, imageUrl, onChangeKey, onChangeUrl, onToas
             </option>
           ))}
         </select>
-        <label className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#102F68]/40 bg-[#F4F6FA] px-3 text-xs font-bold text-[#102F68] hover:bg-white">
-          <ImagePlus className="h-4 w-4 text-[#FFC400]" />
-          <span>{uploading ? 'Uploading...' : 'Upload New Photo'}</span>
+        <label className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#102F68]/40 bg-[#FCFBF7] px-3 text-xs font-bold text-[#102F68] transition hover:bg-white">
+          <ImagePlus className="h-4 w-4 text-[#D4A017]" />
+          <span>{uploading ? 'Uploading...' : 'Upload Photo'}</span>
           <input
             type="file"
             accept="image/png,image/jpeg,image/webp"
@@ -87,12 +113,12 @@ function ImagePickerField({ imageKey, imageUrl, onChangeKey, onChangeUrl, onToas
         </label>
       </div>
       {imageUrl && (
-        <div className="flex items-center justify-between gap-2 rounded-lg bg-[#F4F6FA] px-3 py-1.5 text-[11px] text-[#102F68]">
-          <span className="truncate">Uploaded: {imageUrl}</span>
+        <div className="flex items-center justify-between gap-2 rounded-lg bg-[#F5F0E3] px-3 py-1.5 text-[11px] text-[#102F68]">
+          <span className="truncate">Image URL: {imageUrl}</span>
           <button
             type="button"
             onClick={() => onChangeUrl('')}
-            className="font-bold text-red-600"
+            className="shrink-0 font-bold text-red-600"
           >
             Clear
           </button>
@@ -110,15 +136,20 @@ export default function AdminPage() {
   const [loggingIn, setLoggingIn] = useState(false)
 
   const [tab, setTab] = useState('overview')
+  const [sidebarOpen, setSidebarOpen] = useState(false)
   const [data, setData] = useState(null)
+  const [loadingData, setLoadingData] = useState(false)
+  const [loadError, setLoadError] = useState('')
   const [toast, setToast] = useState(null)
 
   const showToast = useCallback((type, text) => {
     setToast({ type, text })
-    setTimeout(() => setToast(null), 3500)
+    setTimeout(() => setToast(null), 3600)
   }, [])
 
   const refresh = useCallback(async () => {
+    setLoadingData(true)
+    setLoadError('')
     try {
       const overview = await api.getAdminOverview()
       setData(overview)
@@ -126,8 +157,11 @@ export default function AdminPage() {
       if (err.message.toLowerCase().includes('auth')) {
         setAuthState('unauth')
       } else {
+        setLoadError(err.message)
         showToast('error', err.message)
       }
+    } finally {
+      setLoadingData(false)
     }
   }, [showToast])
 
@@ -166,27 +200,39 @@ export default function AdminPage() {
   const handleLogout = async () => {
     try {
       await api.logout()
+    } catch {
+      // Always clear local UI state even if session already expired server-side
     } finally {
       setAdminUser(null)
       setData(null)
+      setTab('overview')
       setAuthState('unauth')
     }
   }
 
+  const selectTab = (nextTab) => {
+    setTab(nextTab)
+    setSidebarOpen(false)
+  }
+
   if (authState === 'checking') {
     return (
-      <div className="flex min-h-svh items-center justify-center bg-[#F4F6FA] text-sm font-semibold text-[#102F68]">
-        Checking admin session...
+      <div className="flex min-h-svh items-center justify-center bg-[#FAF7F0] text-sm font-semibold text-[#102F68]">
+        Verifying secure admin session…
       </div>
     )
   }
 
   if (authState === 'unauth') {
     return (
-      <div className="flex min-h-svh flex-col items-center justify-center bg-[#102F68] p-4">
-        <div className="w-full max-w-md overflow-hidden rounded-3xl border border-white/15 bg-white shadow-2xl">
+      <div className="relative flex min-h-svh flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-[#0B214B] via-[#102F68] to-[#081736] p-4">
+        <div
+          aria-hidden="true"
+          className="architectural-grid pointer-events-none absolute inset-0 opacity-45"
+        />
+        <div className="relative z-10 w-full max-w-md overflow-hidden rounded-3xl border border-[#FFC400]/25 bg-[#FFFEFB] shadow-[0_32px_72px_-20px_rgba(3,10,24,0.85)]">
           <div className="h-1.5 w-full bg-gradient-to-r from-[#102F68] via-[#FFC400] to-[#102F68]" />
-          <div className="p-7">
+          <div className="p-7 sm:p-8">
             <div className="mb-6 flex items-center gap-3.5">
               <img
                 src={MEDIA_MAP.logo}
@@ -195,10 +241,10 @@ export default function AdminPage() {
               />
               <div>
                 <h1 className="font-display text-xl font-extrabold text-[#102F68]">
-                  Owner Admin Portal
+                  Kumar Center Admin
                 </h1>
-                <p className="text-xs font-medium text-[#172033]/65">
-                  Kumar Center · Private Access Only
+                <p className="font-hindi text-xs font-semibold text-[#9A7200]">
+                  कुमार सेंटर · Private Owner Portal
                 </p>
               </div>
             </div>
@@ -206,7 +252,7 @@ export default function AdminPage() {
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
                 <label className="mb-1 block text-xs font-bold text-[#102F68]">
-                  Admin Email
+                  Administrator Email
                 </label>
                 <input
                   required
@@ -216,8 +262,8 @@ export default function AdminPage() {
                   onChange={(e) =>
                     setLoginForm({ ...loginForm, email: e.target.value })
                   }
-                  placeholder="admin@kumarcenter.local"
-                  className="h-11 w-full rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] px-3.5 text-sm focus:border-[#102F68] focus:bg-white focus:outline-none"
+                  placeholder="Enter admin email"
+                  className="h-11 w-full rounded-xl border border-[#E6DEC9] bg-[#FAF7F0] px-3.5 text-sm text-[#172033] focus:border-[#102F68] focus:bg-white focus:outline-none"
                 />
               </div>
               <div>
@@ -232,13 +278,16 @@ export default function AdminPage() {
                   onChange={(e) =>
                     setLoginForm({ ...loginForm, password: e.target.value })
                   }
-                  placeholder="Enter owner password"
-                  className="h-11 w-full rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] px-3.5 text-sm focus:border-[#102F68] focus:bg-white focus:outline-none"
+                  placeholder="Enter password"
+                  className="h-11 w-full rounded-xl border border-[#E6DEC9] bg-[#FAF7F0] px-3.5 text-sm text-[#172033] focus:border-[#102F68] focus:bg-white focus:outline-none"
                 />
               </div>
 
               {loginError && (
-                <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
+                <p
+                  role="alert"
+                  className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700"
+                >
                   {loginError}
                 </p>
               )}
@@ -246,23 +295,22 @@ export default function AdminPage() {
               <button
                 type="submit"
                 disabled={loggingIn}
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#102F68] text-sm font-bold text-[#FFC400] transition hover:bg-[#1A428A] disabled:opacity-60"
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#102F68] text-sm font-bold text-[#FFC400] shadow-md transition hover:bg-[#1A428A] disabled:opacity-60"
               >
                 <Lock className="h-4 w-4" />
-                <span>{loggingIn ? 'Signing in...' : 'Sign In securely'}</span>
+                <span>{loggingIn ? 'Authenticating…' : 'Sign In Securely'}</span>
               </button>
             </form>
 
-            <p className="mt-5 text-center text-[11px] leading-relaxed text-[#172033]/60">
-              No public registration. Configure <code>ADMIN_EMAIL</code>,{' '}
-              <code>ADMIN_PASSWORD</code>, and <code>SESSION_SECRET</code> in{' '}
-              <code>backend/.env</code>.
+            <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-[11px] text-[#172033]/65">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#102F68]" />
+              <span>HttpOnly Session · CSRF Protected · No Public Signup</span>
             </p>
 
-            <div className="mt-4 text-center">
+            <div className="mt-4 border-t border-[#EAE2D0] pt-4 text-center">
               <Link
                 to="/"
-                className="text-xs font-bold text-[#102F68] underline underline-offset-4"
+                className="text-xs font-bold text-[#102F68] underline underline-offset-4 hover:text-[#1A428A]"
               >
                 ← Back to Kumar Center Website
               </Link>
@@ -273,117 +321,213 @@ export default function AdminPage() {
     )
   }
 
+  const activeTabMeta = TABS.find((t) => t.id === tab) || TABS[0]
+
   return (
-    <div className="min-h-svh bg-[#F4F6FA] text-[#172033]">
-      {/* Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-[#DCE4F0] bg-[#102F68] text-white shadow-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+    <div className="flex min-h-svh bg-[#FAF7F0] text-[#172033]">
+      {/* Mobile Sidebar Backdrop */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-[#0B214B]/70 backdrop-blur-xs lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      {/* Navy Sidebar */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col bg-gradient-to-b from-[#0B214B] to-[#102F68] text-white shadow-xl transition-transform duration-200 lg:sticky lg:top-0 lg:h-svh lg:translate-x-0 ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        <div className="flex items-center justify-between border-b border-white/12 px-5 py-4">
           <div className="flex items-center gap-3">
             <img
               src={MEDIA_MAP.logo}
               alt="Kumar Center"
               className="h-10 w-10 rounded-full bg-white p-0.5 ring-2 ring-[#FFC400]"
             />
-            <div className="leading-tight">
-              <p className="font-display text-base font-extrabold">
-                Kumar Center Admin
+            <div className="min-w-0 leading-tight">
+              <p className="font-display truncate text-sm font-extrabold">
+                Kumar Center
               </p>
-              <p className="text-[11px] text-[#DCE4F0]">
-                {adminUser?.email} · Storage:{' '}
-                <span className="font-bold text-[#FFC400]">
-                  {data?.storageMode === 'mongo' ? 'MongoDB' : 'Local JSON'}
-                </span>
+              <p className="font-hindi text-[11px] font-semibold text-[#FFC400]">
+                कुमार सेंटर · Admin
               </p>
             </div>
           </div>
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(false)}
+            aria-label="Close sidebar"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-white lg:hidden"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
 
-          <div className="flex items-center gap-2">
+        <nav
+          aria-label="Admin Navigation"
+          className="flex-1 space-y-1 overflow-y-auto px-3 py-4"
+        >
+          {TABS.map(({ id, label, Icon }) => {
+            const active = tab === id
+            const newCount =
+              id === 'enquiries' ? data?.stats?.pendingEnquiries || 0 : 0
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => selectTab(id)}
+                className={`flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-xs font-bold transition ${
+                  active
+                    ? 'bg-[#FFC400] text-[#102F68] shadow-sm'
+                    : 'text-[#DCE4F0] hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                <span className="flex items-center gap-2.5">
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{label}</span>
+                </span>
+                {newCount > 0 && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${
+                      active ? 'bg-[#102F68] text-[#FFC400]' : 'bg-[#FFC400] text-[#102F68]'
+                    }`}
+                  >
+                    {newCount}
+                  </span>
+                )}
+              </button>
+            )
+          })}
+        </nav>
+
+        <div className="border-t border-white/12 p-4">
+          <div className="mb-3 rounded-xl bg-white/[0.08] px-3 py-2 text-[11px] leading-snug text-[#DCE4F0]">
+            <p className="truncate font-bold text-white">{adminUser?.email}</p>
+            <p className="mt-0.5">
+              Store:{' '}
+              <span className="font-bold text-[#FFC400]">
+                {data?.storageMode === 'mongo' ? 'MongoDB' : 'Local JSON'}
+              </span>
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
             <Link
               to="/"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 text-xs font-bold text-white hover:bg-white/20"
+              className="inline-flex h-9 items-center justify-center gap-1 rounded-lg border border-white/20 bg-white/10 text-[11px] font-bold text-white hover:bg-white/20"
             >
               <ExternalLink className="h-3.5 w-3.5 text-[#FFC400]" />
-              <span className="hidden sm:inline">View Site</span>
+              <span>Site</span>
             </Link>
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#FFC400] px-3 text-xs font-bold text-[#102F68] hover:bg-[#FFD02C]"
+              className="inline-flex h-9 items-center justify-center gap-1 rounded-lg bg-[#FFC400] text-[11px] font-extrabold text-[#102F68] hover:bg-[#FFD02C]"
             >
               <LogOut className="h-3.5 w-3.5" />
               <span>Logout</span>
             </button>
           </div>
         </div>
+      </aside>
 
-        {/* Navigation Tabs */}
-        <div className="no-scrollbar mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 pb-2 sm:px-6">
-          {TABS.map(({ id, label, Icon }) => (
+      {/* Main Warm Cream Workspace */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Top Workspace Header */}
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-[#EAE2D0] bg-[#FAF7F0]/95 px-4 py-3 backdrop-blur-md sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
             <button
-              key={id}
               type="button"
-              onClick={() => setTab(id)}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition ${
-                tab === id
-                  ? 'bg-[#FFC400] text-[#102F68]'
-                  : 'text-[#DCE4F0] hover:bg-white/10 hover:text-white'
-              }`}
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open menu"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E6DEC9] bg-white text-[#102F68] lg:hidden"
             >
-              <Icon className="h-3.5 w-3.5" />
-              <span>{label}</span>
-              {id === 'enquiries' && (data?.stats?.pendingEnquiries || 0) > 0 && (
-                <span className="ml-0.5 rounded-full bg-red-500 px-1.5 text-[10px] text-white">
-                  {data.stats.pendingEnquiries}
-                </span>
-              )}
+              <Menu className="h-4.5 w-4.5" />
             </button>
-          ))}
-        </div>
-      </header>
-
-      {/* Toast */}
-      {toast && (
-        <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-xl border bg-white px-4 py-3 text-xs font-bold shadow-xl">
-          {toast.type === 'success' ? (
-            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-          ) : (
-            <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
-          )}
-          <span className={toast.type === 'success' ? 'text-[#102F68]' : 'text-red-700'}>
-            {toast.text}
-          </span>
-        </div>
-      )}
-
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-        {!data ? (
-          <div className="py-12 text-center text-sm text-[#102F68]">
-            Loading dashboard data...
+            <div className="min-w-0">
+              <h1 className="font-display truncate text-base font-extrabold text-[#102F68] sm:text-lg">
+                {activeTabMeta.label}
+              </h1>
+              <p className="hidden text-[11px] text-[#172033]/60 sm:block">
+                Kumar Center · Getalsud Bazar, Angara, Ranchi
+              </p>
+            </div>
           </div>
-        ) : (
-          <>
-            {tab === 'overview' && <OverviewTab data={data} setTab={setTab} />}
-            {tab === 'products' && (
-              <ProductsTab data={data} onRefresh={refresh} onToast={showToast} />
+
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="hidden items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-800 sm:inline-flex">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Secured Session
+            </span>
+            <button
+              type="button"
+              onClick={refresh}
+              disabled={loadingData}
+              className="h-9 rounded-xl border border-[#E6DEC9] bg-white px-3 text-xs font-bold text-[#102F68] hover:border-[#FFC400]"
+            >
+              {loadingData ? 'Refreshing…' : 'Refresh'}
+            </button>
+          </div>
+        </header>
+
+        {/* Toast */}
+        {toast && (
+          <div
+            role="status"
+            className="fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-xl border border-[#E6DEC9] bg-white px-4 py-3 text-xs font-bold shadow-xl"
+          >
+            {toast.type === 'success' ? (
+              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+            ) : (
+              <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
             )}
-            {tab === 'categories' && (
-              <CategoriesTab data={data} onRefresh={refresh} onToast={showToast} />
-            )}
-            {tab === 'brands' && (
-              <BrandsTab data={data} onRefresh={refresh} onToast={showToast} />
-            )}
-            {tab === 'gallery' && (
-              <GalleryTab data={data} onRefresh={refresh} onToast={showToast} />
-            )}
-            {tab === 'enquiries' && (
-              <EnquiriesTab data={data} onRefresh={refresh} onToast={showToast} />
-            )}
-            {tab === 'settings' && (
-              <SettingsTab data={data} onRefresh={refresh} onToast={showToast} />
-            )}
-          </>
+            <span className={toast.type === 'success' ? 'text-[#102F68]' : 'text-red-700'}>
+              {toast.text}
+            </span>
+          </div>
         )}
-      </main>
+
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
+          {loadError && !data ? (
+            <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center text-sm font-semibold text-red-700">
+              {loadError}
+            </div>
+          ) : !data ? (
+            <div className="py-16 text-center text-sm font-medium text-[#102F68]">
+              Loading dashboard data…
+            </div>
+          ) : (
+            <>
+              {tab === 'overview' && <OverviewTab data={data} setTab={selectTab} />}
+              {tab === 'products' && (
+                <ProductsTab data={data} onRefresh={refresh} onToast={showToast} />
+              )}
+              {tab === 'availability' && (
+                <AvailabilityTab data={data} onRefresh={refresh} onToast={showToast} />
+              )}
+              {tab === 'categories' && (
+                <CategoriesTab data={data} onRefresh={refresh} onToast={showToast} />
+              )}
+              {tab === 'brands' && (
+                <BrandsTab data={data} onRefresh={refresh} onToast={showToast} />
+              )}
+              {tab === 'gallery' && (
+                <GalleryTab data={data} onRefresh={refresh} onToast={showToast} />
+              )}
+              {tab === 'enquiries' && (
+                <EnquiriesTab data={data} onRefresh={refresh} onToast={showToast} />
+              )}
+              {tab === 'settings' && (
+                <SettingsTab data={data} onRefresh={refresh} onToast={showToast} />
+              )}
+              {tab === 'security' && (
+                <SecurityTab data={data} adminUser={adminUser} onToast={showToast} />
+              )}
+            </>
+          )}
+        </main>
+      </div>
     </div>
   )
 }
@@ -394,30 +538,75 @@ function OverviewTab({ data, setTab }) {
     byType: { general: 0, product: 0, bulk: 0 },
     last7Days: [],
   }
-  const maxDay = Math.max(
-    1,
-    ...(analytics.last7Days || []).map((d) => d.count),
-  )
+  const maxDay = Math.max(1, ...(analytics.last7Days || []).map((d) => d.count))
 
   const cards = [
     { label: 'Total Products', value: s.totalProducts, tab: 'products' },
-    { label: 'Total Categories', value: s.totalCategories, tab: 'categories' },
-    { label: 'Total Brands', value: s.totalBrands, tab: 'brands' },
-    { label: 'Pending Enquiries', value: s.pendingEnquiries, tab: 'enquiries', accent: true },
-    { label: 'Resolved Enquiries', value: s.resolvedEnquiries, tab: 'enquiries' },
-    { label: 'Gallery Photos', value: s.totalGallery, tab: 'gallery' },
+    { label: 'Available', value: s.availableProducts ?? 0, tab: 'availability' },
+    { label: 'Unavailable', value: s.unavailableProducts ?? 0, tab: 'availability' },
+    { label: 'Categories', value: s.totalCategories, tab: 'categories' },
+    { label: 'Brands', value: s.totalBrands, tab: 'brands' },
+    { label: 'New Enquiries', value: s.pendingEnquiries, tab: 'enquiries', accent: true },
   ]
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
+      {/* Tasteful Navy & Gold Overview Banner with Single Lightweight 3D Accent */}
+      <div className="relative flex flex-col items-start justify-between gap-4 overflow-hidden rounded-3xl border border-[#FFC400]/30 bg-gradient-to-r from-[#0B214B] via-[#102F68] to-[#173D78] p-6 text-white shadow-lg sm:flex-row sm:items-center">
+        <div
+          aria-hidden="true"
+          className="architectural-grid pointer-events-none absolute inset-0 opacity-35"
+        />
+        <div className="relative z-10 max-w-xl">
+          <p className="inline-flex items-center gap-1.5 rounded-full border border-[#FFC400]/40 bg-[#FFC400]/15 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#FFC400]">
+            Serving Getalsud Since 2000
+          </p>
+          <h2 className="font-display mt-2.5 text-xl font-extrabold sm:text-2xl">
+            Store Control Overview
+          </h2>
+          <p className="mt-1 text-xs leading-relaxed text-[#DCE4F0] sm:text-sm">
+            Manage products, fixed or enquiry pricing, availability, brands, real shop
+            gallery photos, and customer enquiries from one secure workspace.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setTab('products')}
+              className="rounded-xl bg-[#FFC400] px-4 py-2 text-xs font-extrabold text-[#102F68] hover:bg-[#FFD02C]"
+            >
+              Manage Products
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('enquiries')}
+              className="rounded-xl border border-white/25 bg-white/10 px-4 py-2 text-xs font-bold text-white hover:bg-white/20"
+            >
+              View Enquiries ({s.totalEnquiries})
+            </button>
+          </div>
+        </div>
+
+        <div className="relative z-10 self-end sm:self-center">
+          <Suspense
+            fallback={
+              <div className="h-24 w-24 rounded-full border-2 border-[#FFC400]/40 sm:h-28 sm:w-28" />
+            }
+          >
+            <AdminOverview3D />
+          </Suspense>
+        </div>
+      </div>
+
+      {/* Gold-Accented Statistics Cards */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-6">
         {cards.map((c) => (
           <button
             key={c.label}
             type="button"
             onClick={() => setTab(c.tab)}
-            className="rounded-2xl border border-[#DCE4F0] bg-white p-4 text-left shadow-sm transition hover:border-[#102F68]/40"
+            className="group relative overflow-hidden rounded-2xl border border-[#E6DEC9] bg-white p-4 text-left shadow-xs transition hover:border-[#FFC400] hover:shadow-md"
           >
+            <span className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#FFC400] to-[#E6C265] opacity-80" />
             <p className="text-[11px] font-bold uppercase tracking-wider text-[#172033]/60">
               {c.label}
             </p>
@@ -432,14 +621,14 @@ function OverviewTab({ data, setTab }) {
         ))}
       </div>
 
-      {/* Real Calculated Enquiry Analytics */}
+      {/* Analytics */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="rounded-2xl border border-[#DCE4F0] bg-white p-5 shadow-sm lg:col-span-7">
-          <h2 className="font-display text-base font-extrabold text-[#102F68]">
+        <div className="rounded-2xl border border-[#E6DEC9] bg-white p-5 shadow-xs lg:col-span-7">
+          <h3 className="font-display text-base font-extrabold text-[#102F68]">
             Enquiry Trend (Last 7 Days)
-          </h2>
-          <p className="mt-0.5 text-xs text-[#172033]/65">
-            Calculated live from stored customer &amp; bulk enquiries.
+          </h3>
+          <p className="mt-0.5 text-xs text-[#172033]/60">
+            Live count from saved customer &amp; bulk enquiries.
           </p>
           <div className="mt-5 flex h-36 items-end justify-between gap-2">
             {(analytics.last7Days || []).map((day) => {
@@ -449,11 +638,11 @@ function OverviewTab({ data, setTab }) {
                   <span className="text-[10px] font-bold text-[#102F68]">
                     {day.count}
                   </span>
-                  <div className="flex h-24 w-full items-end rounded-lg bg-[#F4F6FA] p-1">
+                  <div className="flex h-24 w-full items-end rounded-lg bg-[#FAF7F0] p-1">
                     <div
                       style={{ height: `${day.count > 0 ? pct : 6}%` }}
                       className={`w-full rounded-md transition-all ${
-                        day.count > 0 ? 'bg-[#102F68]' : 'bg-[#DCE4F0]'
+                        day.count > 0 ? 'bg-[#102F68]' : 'bg-[#EAE2D0]'
                       }`}
                     />
                   </div>
@@ -466,25 +655,25 @@ function OverviewTab({ data, setTab }) {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#DCE4F0] bg-white p-5 shadow-sm lg:col-span-5">
-          <h2 className="font-display text-base font-extrabold text-[#102F68]">
+        <div className="rounded-2xl border border-[#E6DEC9] bg-white p-5 shadow-xs lg:col-span-5">
+          <h3 className="font-display text-base font-extrabold text-[#102F68]">
             Enquiries by Type
-          </h2>
+          </h3>
           <div className="mt-4 space-y-3">
             {[
-              { label: 'General Enquiries', value: analytics.byType?.general || 0, color: 'bg-[#102F68]' },
-              { label: 'Product Enquiries', value: analytics.byType?.product || 0, color: 'bg-[#1A428A]' },
-              { label: 'Bulk Quotations', value: analytics.byType?.bulk || 0, color: 'bg-[#FFC400]' },
+              { label: 'General', value: analytics.byType?.general || 0, color: 'bg-[#102F68]' },
+              { label: 'Product', value: analytics.byType?.product || 0, color: 'bg-[#1A428A]' },
+              { label: 'Bulk Quotation', value: analytics.byType?.bulk || 0, color: 'bg-[#FFC400]' },
             ].map((row) => {
               const total = Math.max(1, s.totalEnquiries || 0)
               const width = s.totalEnquiries > 0 ? Math.round((row.value / total) * 100) : 0
               return (
                 <div key={row.label}>
                   <div className="mb-1 flex items-center justify-between text-xs font-semibold">
-                    <span className="text-[#172033]">{row.label}</span>
+                    <span>{row.label}</span>
                     <span className="font-bold text-[#102F68]">{row.value}</span>
                   </div>
-                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F4F6FA]">
+                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#FAF7F0]">
                     <div
                       style={{ width: `${width}%` }}
                       className={`h-full rounded-full ${row.color}`}
@@ -497,12 +686,13 @@ function OverviewTab({ data, setTab }) {
         </div>
       </div>
 
+      {/* Recent Enquiries + Admin Activity */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-[#DCE4F0] bg-white p-5 shadow-sm">
+        <div className="rounded-2xl border border-[#E6DEC9] bg-white p-5 shadow-xs">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-display text-base font-extrabold text-[#102F68]">
+            <h3 className="font-display text-base font-extrabold text-[#102F68]">
               Recent Enquiries
-            </h2>
+            </h3>
             <button
               type="button"
               onClick={() => setTab('enquiries')}
@@ -520,7 +710,7 @@ function OverviewTab({ data, setTab }) {
               {data.recentEnquiries.map((e) => (
                 <li
                   key={e.id}
-                  className="flex items-start justify-between gap-3 rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] p-3 text-xs"
+                  className="flex items-start justify-between gap-3 rounded-xl border border-[#EAE2D0] bg-[#FCFBF7] p-3 text-xs"
                 >
                   <div className="min-w-0">
                     <p className="font-bold text-[#102F68]">
@@ -528,7 +718,7 @@ function OverviewTab({ data, setTab }) {
                     </p>
                     <p className="mt-0.5 truncate text-[#172033]/75">{e.message}</p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold uppercase text-[#102F68]">
+                  <span className="shrink-0 rounded-full bg-[#FFF8DC] px-2 py-0.5 text-[10px] font-bold uppercase text-[#7A5900]">
                     {e.status}
                   </span>
                 </li>
@@ -537,24 +727,23 @@ function OverviewTab({ data, setTab }) {
           )}
         </div>
 
-        <div className="rounded-2xl border border-[#DCE4F0] bg-white p-5 shadow-sm">
-          <h2 className="font-display mb-3 text-base font-extrabold text-[#102F68]">
+        <div className="rounded-2xl border border-[#E6DEC9] bg-white p-5 shadow-xs">
+          <h3 className="font-display mb-3 text-base font-extrabold text-[#102F68]">
             Recent Admin Activity
-          </h2>
+          </h3>
           {(data.activityLog || []).length === 0 ? (
             <p className="py-6 text-center text-xs text-[#172033]/60">
-              Admin actions will appear here as you manage the website.
+              Admin actions will appear here automatically.
             </p>
           ) : (
             <ul className="space-y-2">
-              {data.activityLog.slice(0, 8).map((a) => (
+              {data.activityLog.slice(0, 7).map((a) => (
                 <li
                   key={a.id}
-                  className="flex items-center justify-between gap-2 rounded-lg bg-[#F4F6FA] px-3 py-2 text-xs"
+                  className="flex items-center justify-between gap-2 rounded-lg bg-[#FCFBF7] px-3 py-2 text-xs"
                 >
                   <span className="truncate">
-                    <strong className="text-[#102F68]">{a.action}:</strong>{' '}
-                    {a.detail}
+                    <strong className="text-[#102F68]">{a.action}:</strong> {a.detail}
                   </span>
                   <span className="shrink-0 text-[10px] text-[#172033]/55">
                     {new Date(a.timestamp).toLocaleTimeString('en-IN', {
@@ -573,40 +762,64 @@ function OverviewTab({ data, setTab }) {
 }
 
 function ProductsTab({ data, onRefresh, onToast }) {
-  const emptyForm = {
-    id: null,
-    name: '',
-    categorySlug: data.categories[0]?.slug || '',
-    brand: '',
-    description: '',
-    specifications: '',
-    availability: 'confirm',
-    featured: false,
-    imageKey: 'electricalShowcase',
-    imageUrl: '',
-    isIllustrative: false,
-  }
+  const emptyForm = useMemo(
+    () => ({
+      id: null,
+      name: '',
+      categorySlug: data.categories[0]?.slug || '',
+      subcategory: '',
+      brand: '',
+      description: '',
+      specifications: '',
+      priceType: 'enquiry',
+      price: '',
+      availability: 'confirm',
+      active: true,
+      featured: false,
+      imageKey: 'electricalShowcase',
+      imageUrl: '',
+      isIllustrative: false,
+    }),
+    [data.categories],
+  )
   const [form, setForm] = useState(emptyForm)
   const [search, setSearch] = useState('')
+  const [catFilter, setCatFilter] = useState('all')
   const [saving, setSaving] = useState(false)
 
-  const filtered = data.products.filter(
-    (p) =>
-      p.name.toLowerCase().includes(search.toLowerCase()) ||
-      (p.brand || '').toLowerCase().includes(search.toLowerCase()),
-  )
+  const selectedCatObj = data.categories.find((c) => c.slug === form.categorySlug)
+  const availableSubs = selectedCatObj?.subcategories || []
+
+  const filtered = data.products.filter((p) => {
+    const matchCat = catFilter === 'all' || p.categorySlug === catFilter
+    const q = search.toLowerCase()
+    const matchQ =
+      !q ||
+      p.name.toLowerCase().includes(q) ||
+      (p.brand || '').toLowerCase().includes(q) ||
+      (p.subcategory || '').toLowerCase().includes(q)
+    return matchCat && matchQ
+  })
 
   const handleSave = async (e) => {
     e.preventDefault()
+    if (form.priceType === 'fixed' && (!form.price || Number(form.price) <= 0)) {
+      onToast('error', 'Enter a valid positive fixed price.')
+      return
+    }
     setSaving(true)
     try {
       const payload = {
         name: form.name,
         categorySlug: form.categorySlug,
+        subcategory: form.subcategory,
         brand: form.brand,
         description: form.description,
         specifications: form.specifications,
+        priceType: form.priceType,
+        price: form.priceType === 'fixed' ? Number(form.price) : null,
         availability: form.availability,
+        active: Boolean(form.active),
         featured: Boolean(form.featured),
         imageKey: form.imageKey,
         imageUrl: form.imageUrl,
@@ -631,7 +844,7 @@ function ProductsTab({ data, onRefresh, onToast }) {
   }
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete this product?')) return
+    if (!window.confirm('Delete this product permanently?')) return
     try {
       await api.deleteProduct(id)
       onToast('success', 'Product deleted.')
@@ -642,10 +855,10 @@ function ProductsTab({ data, onRefresh, onToast }) {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
       <form
         onSubmit={handleSave}
-        className="space-y-3 rounded-2xl border border-[#DCE4F0] bg-white p-5 shadow-sm lg:col-span-5"
+        className="space-y-3 rounded-2xl border border-[#E6DEC9] bg-white p-5 shadow-xs xl:col-span-5"
       >
         <h2 className="font-display text-base font-extrabold text-[#102F68]">
           {form.id ? 'Edit Product' : 'Add New Product'}
@@ -655,57 +868,125 @@ function ProductsTab({ data, onRefresh, onToast }) {
           placeholder="Product name *"
           value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
-          className="h-10 w-full rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] px-3 text-sm"
+          className={INPUT_CLS}
         />
-        <select
-          required
-          value={form.categorySlug}
-          onChange={(e) => setForm({ ...form, categorySlug: e.target.value })}
-          className="h-10 w-full rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] px-3 text-sm"
-        >
-          {data.categories.map((c) => (
-            <option key={c.id} value={c.slug}>
-              {c.name}
-            </option>
-          ))}
-        </select>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <select
+            required
+            value={form.categorySlug}
+            onChange={(e) => setForm({ ...form, categorySlug: e.target.value, subcategory: '' })}
+            className={INPUT_CLS}
+          >
+            {data.categories.map((c) => (
+              <option key={c.id} value={c.slug}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <input
+            list="subcat-suggestions"
+            placeholder="Subcategory (optional)"
+            value={form.subcategory}
+            onChange={(e) => setForm({ ...form, subcategory: e.target.value })}
+            className={INPUT_CLS}
+          />
+          <datalist id="subcat-suggestions">
+            {availableSubs.map((s) => (
+              <option key={s} value={s} />
+            ))}
+          </datalist>
+        </div>
+
         <input
           placeholder="Brand (optional)"
           value={form.brand}
           onChange={(e) => setForm({ ...form, brand: e.target.value })}
-          className="h-10 w-full rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] px-3 text-sm"
+          className={INPUT_CLS}
         />
+
+        {/* Pricing Control */}
+        <div className="rounded-xl border border-[#EAE2D0] bg-[#FAF7F0] p-3">
+          <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#102F68]">
+            Pricing Mode
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setForm({ ...form, priceType: 'enquiry', price: '' })}
+              className={`h-9 rounded-lg text-xs font-bold transition ${
+                form.priceType === 'enquiry'
+                  ? 'bg-[#102F68] text-[#FFC400]'
+                  : 'border border-[#E6DEC9] bg-white text-[#172033]'
+              }`}
+            >
+              Price on Enquiry
+            </button>
+            <button
+              type="button"
+              onClick={() => setForm({ ...form, priceType: 'fixed' })}
+              className={`h-9 rounded-lg text-xs font-bold transition ${
+                form.priceType === 'fixed'
+                  ? 'bg-[#102F68] text-[#FFC400]'
+                  : 'border border-[#E6DEC9] bg-white text-[#172033]'
+              }`}
+            >
+              Fixed Price (₹)
+            </button>
+          </div>
+          {form.priceType === 'fixed' && (
+            <input
+              required
+              type="number"
+              min="1"
+              step="any"
+              placeholder="Enter fixed price in INR (e.g. 450)"
+              value={form.price}
+              onChange={(e) => setForm({ ...form, price: e.target.value })}
+              className={`${INPUT_CLS} mt-2`}
+            />
+          )}
+        </div>
+
         <textarea
           rows={2}
           placeholder="Short description"
           value={form.description}
           onChange={(e) => setForm({ ...form, description: e.target.value })}
-          className="w-full rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] p-3 text-sm"
+          className="w-full rounded-xl border border-[#E6DEC9] bg-[#FCFBF7] p-3 text-sm focus:border-[#102F68] focus:bg-white focus:outline-none"
         />
         <textarea
           rows={2}
-          placeholder="Specifications (optional — only verified details)"
+          placeholder="Specifications (verified details only)"
           value={form.specifications}
           onChange={(e) => setForm({ ...form, specifications: e.target.value })}
-          className="w-full rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] p-3 text-sm"
+          className="w-full rounded-xl border border-[#E6DEC9] bg-[#FCFBF7] p-3 text-sm focus:border-[#102F68] focus:bg-white focus:outline-none"
         />
-        <div className="grid grid-cols-2 gap-2">
+
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
           <select
             value={form.availability}
             onChange={(e) => setForm({ ...form, availability: e.target.value })}
-            className="h-10 rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] px-3 text-xs font-semibold"
+            className="h-10 rounded-xl border border-[#E6DEC9] bg-[#FCFBF7] px-2.5 text-xs font-semibold"
           >
-            <option value="confirm">Confirm Availability</option>
+            <option value="confirm">Confirm</option>
             <option value="in_stock">In Stock</option>
-            <option value="out_of_stock">Currently Unavailable</option>
+            <option value="out_of_stock">Unavailable</option>
           </select>
-          <label className="flex h-10 items-center gap-2 rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] px-3 text-xs font-semibold">
+          <label className="flex h-10 items-center gap-2 rounded-xl border border-[#E6DEC9] bg-[#FCFBF7] px-3 text-xs font-semibold">
+            <input
+              type="checkbox"
+              checked={form.active}
+              onChange={(e) => setForm({ ...form, active: e.target.checked })}
+            />
+            Active
+          </label>
+          <label className="flex h-10 items-center gap-2 rounded-xl border border-[#E6DEC9] bg-[#FCFBF7] px-3 text-xs font-semibold">
             <input
               type="checkbox"
               checked={form.featured}
               onChange={(e) => setForm({ ...form, featured: e.target.checked })}
             />
-            Featured Item
+            Featured
           </label>
         </div>
 
@@ -721,16 +1002,16 @@ function ProductsTab({ data, onRefresh, onToast }) {
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#102F68] text-xs font-bold text-[#FFC400]"
+            className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#102F68] text-xs font-bold text-[#FFC400] hover:bg-[#1A428A] disabled:opacity-60"
           >
             <Plus className="h-4 w-4" />
-            {saving ? 'Saving...' : form.id ? 'Update Product' : 'Add Product'}
+            {saving ? 'Saving…' : form.id ? 'Update Product' : 'Add Product'}
           </button>
           {form.id && (
             <button
               type="button"
               onClick={() => setForm(emptyForm)}
-              className="h-10 rounded-xl border border-[#DCE4F0] px-4 text-xs font-bold"
+              className="h-10 rounded-xl border border-[#E6DEC9] px-4 text-xs font-bold"
             >
               Cancel
             </button>
@@ -738,67 +1019,229 @@ function ProductsTab({ data, onRefresh, onToast }) {
         </div>
       </form>
 
-      <div className="space-y-3 rounded-2xl border border-[#DCE4F0] bg-white p-5 shadow-sm lg:col-span-7">
+      {/* Product Table / Responsive List */}
+      <div className="space-y-3 rounded-2xl border border-[#E6DEC9] bg-white p-5 shadow-xs xl:col-span-7">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-display text-base font-extrabold text-[#102F68]">
             Products ({filtered.length})
           </h2>
-          <input
-            type="search"
-            placeholder="Search products..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="h-9 rounded-lg border border-[#DCE4F0] bg-[#F4F6FA] px-3 text-xs"
-          />
+          <div className="flex flex-wrap gap-2">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#102F68]/50" />
+              <input
+                type="search"
+                placeholder="Search..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="h-9 rounded-lg border border-[#E6DEC9] bg-[#FCFBF7] pl-8 pr-2.5 text-xs focus:border-[#102F68] focus:outline-none"
+              />
+            </div>
+            <select
+              value={catFilter}
+              onChange={(e) => setCatFilter(e.target.value)}
+              className="h-9 rounded-lg border border-[#E6DEC9] bg-[#FCFBF7] px-2.5 text-xs font-semibold"
+            >
+              <option value="all">All Categories</option>
+              {data.categories.map((c) => (
+                <option key={c.id} value={c.slug}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
-        <div className="max-h-[540px] space-y-2 overflow-y-auto pr-1">
-          {filtered.map((p) => {
-            const thumb = resolveImageSrc(p)
-            return (
-              <div
-                key={p.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] p-2.5"
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-[#102F68]/10">
-                    {thumb ? (
-                      <img src={thumb} alt="" className="h-full w-full object-cover" />
-                    ) : null}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-bold text-[#102F68]">
-                      {p.name}{' '}
-                      {p.featured && (
-                        <span className="ml-1 rounded bg-[#FFC400] px-1.5 py-0.5 text-[9px] text-[#102F68]">
-                          Featured
+
+        <div className="max-h-[600px] overflow-auto rounded-xl border border-[#EAE2D0]">
+          <table className="w-full min-w-[560px] text-left text-xs">
+            <thead className="sticky top-0 bg-[#FAF7F0] text-[10px] font-bold uppercase tracking-wider text-[#102F68]">
+              <tr>
+                <th className="px-3 py-2.5">Product</th>
+                <th className="px-3 py-2.5">Price</th>
+                <th className="px-3 py-2.5">Status</th>
+                <th className="px-3 py-2.5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#EAE2D0]">
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="px-4 py-8 text-center text-[#172033]/60">
+                    No matching products found.
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((p) => {
+                  const thumb = resolveImageSrc(p)
+                  const badge = AVAIL_BADGES[p.availability] || AVAIL_BADGES.confirm
+                  return (
+                    <tr key={p.id} className={p.active === false ? 'bg-slate-50/80 opacity-75' : 'bg-white'}>
+                      <td className="px-3 py-2.5">
+                        <div className="flex items-center gap-2.5">
+                          <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-[#FAF7F0]">
+                            {thumb && (
+                              <img src={thumb} alt="" className="h-full w-full object-cover" />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="truncate font-bold text-[#102F68]">
+                              {p.name}
+                              {p.active === false && (
+                                <span className="ml-1.5 rounded bg-slate-200 px-1.5 py-0.5 text-[9px] text-slate-600">
+                                  Inactive
+                                </span>
+                              )}
+                            </p>
+                            <p className="truncate text-[10px] text-[#172033]/65">
+                              {p.categorySlug}
+                              {p.subcategory ? ` / ${p.subcategory}` : ''}
+                              {p.brand ? ` · ${p.brand}` : ''}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2.5 font-bold text-[#102F68]">
+                        {formatProductPrice(p, 'en')}
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <span className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold ${badge.cls}`}>
+                          {badge.label}
                         </span>
-                      )}
-                    </p>
-                    <p className="truncate text-[11px] text-[#172033]/65">
-                      {p.categorySlug} {p.brand ? `· ${p.brand}` : ''} · {p.availability}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex shrink-0 gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setForm({ ...emptyForm, ...p, id: p.id })}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#DCE4F0] bg-white text-[#102F68]"
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(p.id)}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-white text-red-600"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-            )
-          })}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2.5 text-right">
+                        <div className="inline-flex gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setForm({
+                                ...emptyForm,
+                                ...p,
+                                id: p.id,
+                                price: p.priceType === 'fixed' && p.price ? String(p.price) : '',
+                                active: p.active !== false,
+                              })
+                            }
+                            aria-label={`Edit ${p.name}`}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E6DEC9] bg-white text-[#102F68] hover:border-[#FFC400]"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(p.id)}
+                            aria-label={`Delete ${p.name}`}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-white text-red-600 hover:bg-red-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })
+              )}
+            </tbody>
+          </table>
         </div>
+      </div>
+    </div>
+  )
+}
+
+function AvailabilityTab({ data, onRefresh, onToast }) {
+  const [filter, setFilter] = useState('all')
+  const [busyId, setBusyId] = useState(null)
+
+  const items = data.products.filter((p) => {
+    if (filter === 'all') return true
+    if (filter === 'inactive') return p.active === false
+    return p.active !== false && p.availability === filter
+  })
+
+  const updateQuick = async (id, patch) => {
+    setBusyId(id)
+    try {
+      await api.quickUpdateProduct(id, patch)
+      onToast('success', 'Availability updated.')
+      await onRefresh()
+    } catch (err) {
+      onToast('error', err.message)
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  return (
+    <div className="space-y-4 rounded-2xl border border-[#E6DEC9] bg-white p-5 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-display text-base font-extrabold text-[#102F68]">
+            Quick Availability &amp; Visibility Manager
+          </h2>
+          <p className="text-xs text-[#172033]/65">
+            Changes sync instantly to the public product catalogue.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            { id: 'all', label: 'All' },
+            { id: 'in_stock', label: 'In Stock' },
+            { id: 'confirm', label: 'Confirm' },
+            { id: 'out_of_stock', label: 'Unavailable' },
+            { id: 'inactive', label: 'Inactive' },
+          ].map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setFilter(f.id)}
+              className={`rounded-full px-3 py-1 text-xs font-bold ${
+                filter === f.id
+                  ? 'bg-[#102F68] text-[#FFC400]'
+                  : 'border border-[#E6DEC9] bg-[#FAF7F0] text-[#172033]'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        {items.map((p) => (
+          <div
+            key={p.id}
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#EAE2D0] bg-[#FCFBF7] p-3"
+          >
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-bold text-[#102F68]">{p.name}</p>
+              <p className="truncate text-[11px] text-[#172033]/65">
+                {formatProductPrice(p, 'en')} · {p.categorySlug}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <select
+                disabled={busyId === p.id}
+                value={p.availability}
+                onChange={(e) => updateQuick(p.id, { availability: e.target.value })}
+                className="h-8 rounded-lg border border-[#E6DEC9] bg-white px-2 text-xs font-bold text-[#102F68]"
+              >
+                <option value="in_stock">In Stock</option>
+                <option value="confirm">Confirm</option>
+                <option value="out_of_stock">Unavailable</option>
+              </select>
+              <button
+                type="button"
+                disabled={busyId === p.id}
+                onClick={() => updateQuick(p.id, { active: p.active === false })}
+                className={`h-8 rounded-lg px-2.5 text-[11px] font-bold transition ${
+                  p.active === false
+                    ? 'border border-slate-300 bg-slate-200 text-slate-700'
+                    : 'bg-emerald-100 text-emerald-800'
+                }`}
+              >
+                {p.active === false ? 'Hidden' : 'Live'}
+              </button>
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   )
@@ -810,6 +1253,7 @@ function CategoriesTab({ data, onRefresh, onToast }) {
     name: '',
     hindiName: '',
     slug: '',
+    subcategories: '',
     description: '',
     imageKey: 'illus-locks',
     imageUrl: '',
@@ -828,6 +1272,10 @@ function CategoriesTab({ data, onRefresh, onToast }) {
         name: form.name,
         hindiName: form.hindiName,
         slug,
+        subcategories: form.subcategories
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
         description: form.description,
         imageKey: form.imageKey,
         imageUrl: form.imageUrl,
@@ -853,7 +1301,7 @@ function CategoriesTab({ data, onRefresh, onToast }) {
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       <form
         onSubmit={handleSave}
-        className="space-y-3 rounded-2xl border border-[#DCE4F0] bg-white p-5 shadow-sm lg:col-span-5"
+        className="space-y-3 rounded-2xl border border-[#E6DEC9] bg-white p-5 shadow-xs lg:col-span-5"
       >
         <h2 className="font-display text-base font-extrabold text-[#102F68]">
           {form.id ? 'Edit Category' : 'Add Category'}
@@ -863,14 +1311,14 @@ function CategoriesTab({ data, onRefresh, onToast }) {
           placeholder="Category name *"
           value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
-          className="h-10 w-full rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] px-3 text-sm"
+          className={INPUT_CLS}
         />
         <div className="grid grid-cols-2 gap-2">
           <input
             placeholder="Hindi name"
             value={form.hindiName}
             onChange={(e) => setForm({ ...form, hindiName: e.target.value })}
-            className="h-10 rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] px-3 text-sm"
+            className={INPUT_CLS}
           />
           <input
             type="number"
@@ -878,15 +1326,21 @@ function CategoriesTab({ data, onRefresh, onToast }) {
             placeholder="Order"
             value={form.order}
             onChange={(e) => setForm({ ...form, order: e.target.value })}
-            className="h-10 rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] px-3 text-sm"
+            className={INPUT_CLS}
           />
         </div>
+        <input
+          placeholder="Subcategories (comma separated, e.g. Switches, Sockets, Wires)"
+          value={form.subcategories}
+          onChange={(e) => setForm({ ...form, subcategories: e.target.value })}
+          className={INPUT_CLS}
+        />
         <textarea
           rows={2}
           placeholder="Short description"
           value={form.description}
           onChange={(e) => setForm({ ...form, description: e.target.value })}
-          className="w-full rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] p-3 text-sm"
+          className="w-full rounded-xl border border-[#E6DEC9] bg-[#FCFBF7] p-3 text-sm"
         />
         <ImagePickerField
           imageKey={form.imageKey}
@@ -914,7 +1368,7 @@ function CategoriesTab({ data, onRefresh, onToast }) {
             <button
               type="button"
               onClick={() => setForm(emptyForm)}
-              className="h-10 rounded-xl border border-[#DCE4F0] px-4 text-xs font-bold"
+              className="h-10 rounded-xl border border-[#E6DEC9] px-4 text-xs font-bold"
             >
               Cancel
             </button>
@@ -922,13 +1376,13 @@ function CategoriesTab({ data, onRefresh, onToast }) {
         </div>
       </form>
 
-      <div className="max-h-[540px] space-y-2 overflow-y-auto rounded-2xl border border-[#DCE4F0] bg-white p-5 shadow-sm lg:col-span-7">
+      <div className="max-h-[560px] space-y-2 overflow-y-auto rounded-2xl border border-[#E6DEC9] bg-white p-5 shadow-xs lg:col-span-7">
         {[...data.categories]
           .sort((a, b) => (a.order ?? 99) - (b.order ?? 99))
           .map((c) => (
             <div
               key={c.id}
-              className="flex items-center justify-between gap-2 rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] px-3.5 py-2.5"
+              className="flex items-center justify-between gap-2 rounded-xl border border-[#EAE2D0] bg-[#FCFBF7] px-3.5 py-2.5"
             >
               <div className="min-w-0">
                 <p className="truncate text-xs font-bold text-[#102F68]">
@@ -937,13 +1391,21 @@ function CategoriesTab({ data, onRefresh, onToast }) {
                 </p>
                 <p className="truncate text-[11px] text-[#172033]/65">
                   {c.hindiName} · {c.slug}
+                  {(c.subcategories || []).length > 0 && ` · Subs: ${c.subcategories.join(', ')}`}
                 </p>
               </div>
               <div className="flex shrink-0 gap-1.5">
                 <button
                   type="button"
-                  onClick={() => setForm({ ...emptyForm, ...c, id: c.id })}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#DCE4F0] bg-white text-[#102F68]"
+                  onClick={() =>
+                    setForm({
+                      ...emptyForm,
+                      ...c,
+                      id: c.id,
+                      subcategories: (c.subcategories || []).join(', '),
+                    })
+                  }
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E6DEC9] bg-white text-[#102F68]"
                 >
                   <Pencil className="h-3.5 w-3.5" />
                 </button>
@@ -951,9 +1413,13 @@ function CategoriesTab({ data, onRefresh, onToast }) {
                   type="button"
                   onClick={async () => {
                     if (!window.confirm('Delete category?')) return
-                    await api.deleteCategory(c.id)
-                    onToast('success', 'Category deleted.')
-                    await onRefresh()
+                    try {
+                      await api.deleteCategory(c.id)
+                      onToast('success', 'Category deleted.')
+                      await onRefresh()
+                    } catch (err) {
+                      onToast('error', err.message)
+                    }
                   }}
                   className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-white text-red-600"
                 >
@@ -968,7 +1434,7 @@ function CategoriesTab({ data, onRefresh, onToast }) {
 }
 
 function BrandsTab({ data, onRefresh, onToast }) {
-  const emptyForm = { id: null, name: '', categories: '', note: '', visible: true }
+  const emptyForm = { id: null, name: '', categories: '', logoUrl: '', note: '', visible: true }
   const [form, setForm] = useState(emptyForm)
 
   const handleSave = async (e) => {
@@ -980,6 +1446,7 @@ function BrandsTab({ data, onRefresh, onToast }) {
           .split(',')
           .map((s) => s.trim())
           .filter(Boolean),
+        logoUrl: form.logoUrl,
         note: form.note,
         visible: Boolean(form.visible),
       }
@@ -1001,7 +1468,7 @@ function BrandsTab({ data, onRefresh, onToast }) {
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       <form
         onSubmit={handleSave}
-        className="space-y-3 rounded-2xl border border-[#DCE4F0] bg-white p-5 shadow-sm lg:col-span-5"
+        className="space-y-3 rounded-2xl border border-[#E6DEC9] bg-white p-5 shadow-xs lg:col-span-5"
       >
         <h2 className="font-display text-base font-extrabold text-[#102F68]">
           {form.id ? 'Edit Brand' : 'Add Brand'}
@@ -1011,19 +1478,25 @@ function BrandsTab({ data, onRefresh, onToast }) {
           placeholder="Brand name *"
           value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
-          className="h-10 w-full rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] px-3 text-sm"
+          className={INPUT_CLS}
         />
         <input
           placeholder="Categories (comma separated)"
           value={form.categories}
           onChange={(e) => setForm({ ...form, categories: e.target.value })}
-          className="h-10 w-full rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] px-3 text-sm"
+          className={INPUT_CLS}
+        />
+        <input
+          placeholder="Logo URL (optional, https://...)"
+          value={form.logoUrl}
+          onChange={(e) => setForm({ ...form, logoUrl: e.target.value })}
+          className={INPUT_CLS}
         />
         <input
           placeholder="Short note (e.g. Seen on shop shelf)"
           value={form.note}
           onChange={(e) => setForm({ ...form, note: e.target.value })}
-          className="h-10 w-full rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] px-3 text-sm"
+          className={INPUT_CLS}
         />
         <label className="flex items-center gap-2 text-xs font-semibold">
           <input
@@ -1044,7 +1517,7 @@ function BrandsTab({ data, onRefresh, onToast }) {
             <button
               type="button"
               onClick={() => setForm(emptyForm)}
-              className="h-10 rounded-xl border border-[#DCE4F0] px-4 text-xs font-bold"
+              className="h-10 rounded-xl border border-[#E6DEC9] px-4 text-xs font-bold"
             >
               Cancel
             </button>
@@ -1052,22 +1525,21 @@ function BrandsTab({ data, onRefresh, onToast }) {
         </div>
       </form>
 
-      <div className="space-y-2 rounded-2xl border border-[#DCE4F0] bg-white p-5 shadow-sm lg:col-span-7">
+      <div className="max-h-[560px] space-y-2 overflow-y-auto rounded-2xl border border-[#E6DEC9] bg-white p-5 shadow-xs lg:col-span-7">
         {data.brands.map((b) => (
           <div
             key={b.id}
-            className="flex items-center justify-between gap-2 rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] px-3.5 py-2.5"
+            className="flex items-center justify-between gap-2 rounded-xl border border-[#EAE2D0] bg-[#FCFBF7] px-3.5 py-2.5"
           >
-            <div>
-              <p className="text-xs font-bold text-[#102F68]">
-                {b.name}{' '}
-                {!b.visible && <span className="text-red-500">(Hidden)</span>}
+            <div className="min-w-0">
+              <p className="truncate text-xs font-bold text-[#102F68]">
+                {b.name} {!b.visible && <span className="text-red-500">(Hidden)</span>}
               </p>
-              <p className="text-[11px] text-[#172033]/65">
+              <p className="truncate text-[11px] text-[#172033]/65">
                 {(b.categories || []).join(', ') || b.note}
               </p>
             </div>
-            <div className="flex gap-1.5">
+            <div className="flex shrink-0 gap-1.5">
               <button
                 type="button"
                 onClick={() =>
@@ -1075,11 +1547,12 @@ function BrandsTab({ data, onRefresh, onToast }) {
                     id: b.id,
                     name: b.name,
                     categories: (b.categories || []).join(', '),
+                    logoUrl: b.logoUrl || '',
                     note: b.note || '',
                     visible: b.visible !== false,
                   })
                 }
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#DCE4F0] bg-white text-[#102F68]"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E6DEC9] bg-white text-[#102F68]"
               >
                 <Pencil className="h-3.5 w-3.5" />
               </button>
@@ -1087,9 +1560,13 @@ function BrandsTab({ data, onRefresh, onToast }) {
                 type="button"
                 onClick={async () => {
                   if (!window.confirm('Delete brand?')) return
-                  await api.deleteBrand(b.id)
-                  onToast('success', 'Brand deleted.')
-                  await onRefresh()
+                  try {
+                    await api.deleteBrand(b.id)
+                    onToast('success', 'Brand deleted.')
+                    await onRefresh()
+                  } catch (err) {
+                    onToast('error', err.message)
+                  }
                 }}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-white text-red-600"
               >
@@ -1146,7 +1623,7 @@ function GalleryTab({ data, onRefresh, onToast }) {
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       <form
         onSubmit={handleSave}
-        className="space-y-3 rounded-2xl border border-[#DCE4F0] bg-white p-5 shadow-sm lg:col-span-5"
+        className="space-y-3 rounded-2xl border border-[#E6DEC9] bg-white p-5 shadow-xs lg:col-span-5"
       >
         <h2 className="font-display text-base font-extrabold text-[#102F68]">
           {form.id ? 'Edit Photo' : 'Add Gallery Photo'}
@@ -1156,20 +1633,20 @@ function GalleryTab({ data, onRefresh, onToast }) {
           placeholder="Photo title *"
           value={form.title}
           onChange={(e) => setForm({ ...form, title: e.target.value })}
-          className="h-10 w-full rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] px-3 text-sm"
+          className={INPUT_CLS}
         />
         <textarea
           rows={2}
           placeholder="Caption"
           value={form.caption}
           onChange={(e) => setForm({ ...form, caption: e.target.value })}
-          className="w-full rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] p-3 text-sm"
+          className="w-full rounded-xl border border-[#E6DEC9] bg-[#FCFBF7] p-3 text-sm"
         />
         <div className="grid grid-cols-2 gap-2">
           <select
             value={form.group}
             onChange={(e) => setForm({ ...form, group: e.target.value })}
-            className="h-10 rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] px-3 text-xs font-semibold"
+            className="h-10 rounded-xl border border-[#E6DEC9] bg-[#FCFBF7] px-3 text-xs font-semibold"
           >
             <option>Shop Views</option>
             <option>Electrical</option>
@@ -1182,7 +1659,7 @@ function GalleryTab({ data, onRefresh, onToast }) {
             min="1"
             value={form.order}
             onChange={(e) => setForm({ ...form, order: e.target.value })}
-            className="h-10 rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] px-3 text-xs"
+            className="h-10 rounded-xl border border-[#E6DEC9] bg-[#FCFBF7] px-3 text-xs"
           />
         </div>
         <ImagePickerField
@@ -1211,7 +1688,7 @@ function GalleryTab({ data, onRefresh, onToast }) {
             <button
               type="button"
               onClick={() => setForm(emptyForm)}
-              className="h-10 rounded-xl border border-[#DCE4F0] px-4 text-xs font-bold"
+              className="h-10 rounded-xl border border-[#E6DEC9] px-4 text-xs font-bold"
             >
               Cancel
             </button>
@@ -1219,13 +1696,13 @@ function GalleryTab({ data, onRefresh, onToast }) {
         </div>
       </form>
 
-      <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#DCE4F0] bg-white p-5 shadow-sm sm:grid-cols-2 lg:col-span-7">
+      <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#E6DEC9] bg-white p-5 shadow-xs sm:grid-cols-2 lg:col-span-7">
         {[...data.gallery]
           .sort((a, b) => (a.order ?? 99) - (b.order ?? 99))
           .map((g) => (
             <div
               key={g.id}
-              className="flex flex-col overflow-hidden rounded-xl border border-[#DCE4F0] bg-[#F4F6FA]"
+              className="flex flex-col overflow-hidden rounded-xl border border-[#EAE2D0] bg-[#FCFBF7]"
             >
               <img
                 src={resolveImageSrc(g)}
@@ -1234,9 +1711,7 @@ function GalleryTab({ data, onRefresh, onToast }) {
               />
               <div className="flex items-center justify-between gap-2 p-2.5">
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-bold text-[#102F68]">
-                    {g.title}
-                  </p>
+                  <p className="truncate text-xs font-bold text-[#102F68]">{g.title}</p>
                   <p className="text-[10px] text-[#172033]/65">
                     #{g.order} · {g.group} {!g.visible ? '(Hidden)' : ''}
                   </p>
@@ -1253,9 +1728,13 @@ function GalleryTab({ data, onRefresh, onToast }) {
                     type="button"
                     onClick={async () => {
                       if (!window.confirm('Delete photo?')) return
-                      await api.deleteGallery(g.id)
-                      onToast('success', 'Photo deleted.')
-                      await onRefresh()
+                      try {
+                        await api.deleteGallery(g.id)
+                        onToast('success', 'Photo deleted.')
+                        await onRefresh()
+                      } catch (err) {
+                        onToast('error', err.message)
+                      }
                     }}
                     className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-red-200 bg-white text-red-600"
                   >
@@ -1277,13 +1756,13 @@ function EnquiriesTab({ data, onRefresh, onToast }) {
   )
 
   return (
-    <div className="space-y-4 rounded-2xl border border-[#DCE4F0] bg-white p-5 shadow-sm">
+    <div className="space-y-4 rounded-2xl border border-[#E6DEC9] bg-white p-5 shadow-xs">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-lg font-extrabold text-[#102F68]">
+        <h2 className="font-display text-base font-extrabold text-[#102F68]">
           Customer &amp; Bulk Enquiries ({items.length})
         </h2>
         <div className="flex flex-wrap gap-1.5">
-          {['all', 'pending', 'contacted', 'resolved', 'bulk'].map((f) => (
+          {['all', 'new', 'contacted', 'resolved', 'bulk'].map((f) => (
             <button
               key={f}
               type="button"
@@ -1291,7 +1770,7 @@ function EnquiriesTab({ data, onRefresh, onToast }) {
               className={`rounded-full px-3 py-1 text-xs font-bold capitalize ${
                 filter === f
                   ? 'bg-[#102F68] text-[#FFC400]'
-                  : 'border border-[#DCE4F0] bg-[#F4F6FA] text-[#172033]'
+                  : 'border border-[#E6DEC9] bg-[#FAF7F0] text-[#172033]'
               }`}
             >
               {f}
@@ -1309,25 +1788,25 @@ function EnquiriesTab({ data, onRefresh, onToast }) {
           {items.map((enq) => (
             <div
               key={enq.id}
-              className="rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] p-4"
+              className="rounded-xl border border-[#EAE2D0] bg-[#FCFBF7] p-4"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
+                <div className="min-w-0 flex-1">
                   <p className="font-display text-sm font-extrabold text-[#102F68]">
                     {enq.name}{' '}
-                    <span className="ml-2 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold uppercase text-[#102F68]">
+                    <span className="ml-2 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold uppercase text-[#102F68] ring-1 ring-[#EAE2D0]">
                       {enq.enquiryType}
                     </span>
                   </p>
                   <p className="mt-0.5 text-xs text-[#172033]/80">
-                    Phone: <strong>{enq.phone}</strong>
+                    Contact: <strong>{enq.phone}</strong>
                     {enq.email ? ` · ${enq.email}` : ''} ·{' '}
                     {new Date(enq.createdAt).toLocaleString('en-IN')}
                   </p>
                   {enq.productOrCategory && (
                     <p className="mt-1 text-xs font-semibold text-[#102F68]">
-                      Item/Category: {enq.productOrCategory}{' '}
-                      {enq.quantity ? `(${enq.quantity})` : ''}
+                      Product/Category: {enq.productOrCategory}{' '}
+                      {enq.quantity ? `· Qty: ${enq.quantity}` : ''}
                     </p>
                   )}
                   <p className="mt-1.5 text-sm text-[#172033]">{enq.message}</p>
@@ -1337,13 +1816,17 @@ function EnquiriesTab({ data, onRefresh, onToast }) {
                   <select
                     value={enq.status}
                     onChange={async (e) => {
-                      await api.updateEnquiryStatus(enq.id, e.target.value)
-                      onToast('success', 'Enquiry status updated.')
-                      await onRefresh()
+                      try {
+                        await api.updateEnquiryStatus(enq.id, e.target.value)
+                        onToast('success', 'Enquiry status updated.')
+                        await onRefresh()
+                      } catch (err) {
+                        onToast('error', err.message)
+                      }
                     }}
-                    className="h-9 rounded-lg border border-[#DCE4F0] bg-white px-2.5 text-xs font-bold text-[#102F68]"
+                    className="h-9 rounded-lg border border-[#E6DEC9] bg-white px-2.5 text-xs font-bold text-[#102F68]"
                   >
-                    <option value="pending">Pending</option>
+                    <option value="new">New</option>
                     <option value="contacted">Contacted</option>
                     <option value="resolved">Resolved</option>
                   </select>
@@ -1363,9 +1846,13 @@ function EnquiriesTab({ data, onRefresh, onToast }) {
                     type="button"
                     onClick={async () => {
                       if (!window.confirm('Delete enquiry?')) return
-                      await api.deleteEnquiry(enq.id)
-                      onToast('success', 'Enquiry deleted.')
-                      await onRefresh()
+                      try {
+                        await api.deleteEnquiry(enq.id)
+                        onToast('success', 'Enquiry deleted.')
+                        await onRefresh()
+                      } catch (err) {
+                        onToast('error', err.message)
+                      }
                     }}
                     className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-red-200 bg-white text-red-600"
                   >
@@ -1394,7 +1881,7 @@ function SettingsTab({ data, onRefresh, onToast }) {
         openHour: Number(form.openHour),
         closeHour: Number(form.closeHour),
       })
-      onToast('success', 'Website settings saved.')
+      onToast('success', 'Store settings saved.')
       await onRefresh()
     } catch (err) {
       onToast('error', err.message)
@@ -1412,26 +1899,29 @@ function SettingsTab({ data, onRefresh, onToast }) {
   return (
     <form
       onSubmit={handleSave}
-      className="space-y-6 rounded-2xl border border-[#DCE4F0] bg-white p-6 shadow-sm"
+      className="space-y-6 rounded-2xl border border-[#E6DEC9] bg-white p-6 shadow-xs"
     >
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="font-display text-lg font-extrabold text-[#102F68]">
-          Website &amp; Founder Settings
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-display text-base font-extrabold text-[#102F68]">
+          Store &amp; Founder Settings
         </h2>
         <button
           type="submit"
           disabled={saving}
           className="h-10 rounded-xl bg-[#102F68] px-5 text-xs font-bold text-[#FFC400]"
         >
-          {saving ? 'Saving...' : 'Save Changes'}
+          {saving ? 'Saving…' : 'Save Changes'}
         </button>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Phone Number" value={form.phone} onChange={(v) => setForm({ ...form, phone: v })} />
         <Field label="WhatsApp Number (with 91)" value={form.whatsappNumber} onChange={(v) => setForm({ ...form, whatsappNumber: v })} />
-        <Field label="Business Email (editable placeholder)" value={form.email} onChange={(v) => setForm({ ...form, email: v })} placeholder="Leave blank until confirmed" />
+        <Field label="Business Email" value={form.email} onChange={(v) => setForm({ ...form, email: v })} />
         <Field label="Opening Hours Label" value={form.openingHoursLabel} onChange={(v) => setForm({ ...form, openingHoursLabel: v })} />
+        <div className="sm:col-span-2">
+          <Field label="Address" value={form.address} onChange={(v) => setForm({ ...form, address: v })} />
+        </div>
         <Field label="Open Hour (0-23 IST)" type="number" value={form.openHour} onChange={(v) => setForm({ ...form, openHour: v })} />
         <Field label="Close Hour (1-24 IST)" type="number" value={form.closeHour} onChange={(v) => setForm({ ...form, closeHour: v })} />
         <div className="sm:col-span-2">
@@ -1448,12 +1938,12 @@ function SettingsTab({ data, onRefresh, onToast }) {
             rows={3}
             value={form.ownerBio}
             onChange={(e) => setForm({ ...form, ownerBio: e.target.value })}
-            className="w-full rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] p-3 text-sm"
+            className="w-full rounded-xl border border-[#E6DEC9] bg-[#FCFBF7] p-3 text-sm"
           />
         </div>
       </div>
 
-      <div className="border-t border-[#DCE4F0] pt-5">
+      <div className="border-t border-[#EAE2D0] pt-5">
         <div className="mb-3 flex items-center justify-between">
           <h3 className="font-display text-sm font-extrabold text-[#102F68]">
             Editable Business Timeline
@@ -1465,17 +1955,11 @@ function SettingsTab({ data, onRefresh, onToast }) {
                 ...form,
                 ownerTimeline: [
                   ...(form.ownerTimeline || []),
-                  {
-                    id: `tl-${Date.now()}`,
-                    year: '',
-                    title: '',
-                    description: '',
-                    isPlaceholder: false,
-                  },
+                  { id: `tl-${Date.now()}`, year: '', title: '', description: '', isPlaceholder: false },
                 ],
               })
             }
-            className="rounded-lg bg-[#F4F6FA] px-3 py-1.5 text-xs font-bold text-[#102F68]"
+            className="rounded-lg bg-[#FAF7F0] px-3 py-1.5 text-xs font-bold text-[#102F68] ring-1 ring-[#E6DEC9]"
           >
             + Add Milestone
           </button>
@@ -1485,25 +1969,25 @@ function SettingsTab({ data, onRefresh, onToast }) {
           {(form.ownerTimeline || []).map((item, idx) => (
             <div
               key={item.id}
-              className="grid grid-cols-1 gap-2 rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] p-3 sm:grid-cols-12"
+              className="grid grid-cols-1 gap-2 rounded-xl border border-[#EAE2D0] bg-[#FCFBF7] p-3 sm:grid-cols-12"
             >
               <input
                 placeholder="Year"
                 value={item.year}
                 onChange={(e) => updateTimelineItem(idx, 'year', e.target.value)}
-                className="h-9 rounded-lg border bg-white px-2.5 text-xs sm:col-span-2"
+                className="h-9 rounded-lg border border-[#E6DEC9] bg-white px-2.5 text-xs sm:col-span-2"
               />
               <input
                 placeholder="Title"
                 value={item.title}
                 onChange={(e) => updateTimelineItem(idx, 'title', e.target.value)}
-                className="h-9 rounded-lg border bg-white px-2.5 text-xs sm:col-span-4"
+                className="h-9 rounded-lg border border-[#E6DEC9] bg-white px-2.5 text-xs sm:col-span-4"
               />
               <input
                 placeholder="Verified milestone description"
                 value={item.description}
                 onChange={(e) => updateTimelineItem(idx, 'description', e.target.value)}
-                className="h-9 rounded-lg border bg-white px-2.5 text-xs sm:col-span-5"
+                className="h-9 rounded-lg border border-[#E6DEC9] bg-white px-2.5 text-xs sm:col-span-5"
               />
               <button
                 type="button"
@@ -1525,6 +2009,169 @@ function SettingsTab({ data, onRefresh, onToast }) {
   )
 }
 
+function SecurityTab({ data, adminUser, onToast }) {
+  const [form, setForm] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: '',
+  })
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  const checks = [
+    { ok: form.newPassword.length >= 10, label: 'At least 10 characters' },
+    { ok: /[A-Z]/.test(form.newPassword) && /[a-z]/.test(form.newPassword), label: 'Upper & lowercase letters' },
+    { ok: /[0-9]/.test(form.newPassword) || /[^A-Za-z0-9]/.test(form.newPassword), label: 'Number or symbol' },
+    { ok: form.newPassword.length > 0 && form.newPassword === form.confirmPassword, label: 'Passwords match' },
+  ]
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setError('')
+    if (form.newPassword !== form.confirmPassword) {
+      setError('New password and confirmation do not match.')
+      return
+    }
+    setSaving(true)
+    try {
+      const res = await api.changePassword({
+        currentPassword: form.currentPassword,
+        newPassword: form.newPassword,
+      })
+      setForm({ currentPassword: '', newPassword: '', confirmPassword: '' })
+      onToast('success', res.message || 'Password updated securely.')
+    } catch (err) {
+      setError(err.message)
+      onToast('error', err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <form
+        onSubmit={handleSubmit}
+        className="space-y-4 rounded-2xl border border-[#E6DEC9] bg-white p-6 shadow-xs lg:col-span-7"
+      >
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#102F68] text-[#FFC400]">
+            <KeyRound className="h-5 w-5" />
+          </span>
+          <div>
+            <h2 className="font-display text-base font-extrabold text-[#102F68]">
+              Change Admin Password
+            </h2>
+            <p className="text-xs text-[#172033]/65">
+              Updating your password revokes all other active sessions immediately.
+            </p>
+          </div>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-bold text-[#102F68]">
+            Current Password
+          </label>
+          <input
+            required
+            type="password"
+            autoComplete="current-password"
+            value={form.currentPassword}
+            onChange={(e) => setForm({ ...form, currentPassword: e.target.value })}
+            className={INPUT_CLS}
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-bold text-[#102F68]">
+            New Password
+          </label>
+          <input
+            required
+            type="password"
+            autoComplete="new-password"
+            value={form.newPassword}
+            onChange={(e) => setForm({ ...form, newPassword: e.target.value })}
+            className={INPUT_CLS}
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-bold text-[#102F68]">
+            Confirm New Password
+          </label>
+          <input
+            required
+            type="password"
+            autoComplete="new-password"
+            value={form.confirmPassword}
+            onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })}
+            className={INPUT_CLS}
+          />
+        </div>
+
+        <ul className="grid grid-cols-1 gap-1.5 rounded-xl bg-[#FAF7F0] p-3 text-xs sm:grid-cols-2">
+          {checks.map((c) => (
+            <li
+              key={c.label}
+              className={`flex items-center gap-1.5 font-semibold ${
+                c.ok ? 'text-emerald-700' : 'text-[#172033]/55'
+              }`}
+            >
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              <span>{c.label}</span>
+            </li>
+          ))}
+        </ul>
+
+        {error && (
+          <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
+            {error}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={saving}
+          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#102F68] text-sm font-bold text-[#FFC400] hover:bg-[#1A428A] disabled:opacity-60"
+        >
+          <Lock className="h-4 w-4" />
+          <span>{saving ? 'Updating Password…' : 'Update Password'}</span>
+        </button>
+      </form>
+
+      <div className="space-y-4 rounded-2xl border border-[#E6DEC9] bg-white p-6 shadow-xs lg:col-span-5">
+        <h3 className="font-display text-base font-extrabold text-[#102F68]">
+          Active Security Posture
+        </h3>
+        <dl className="space-y-2.5 text-xs">
+          {[
+            ['Signed-in Account', adminUser?.email || '—'],
+            ['Password Hashing', 'scrypt (N=16384, r=8, p=1)'],
+            ['Session Storage', 'Server-side SHA-256 opaque ID'],
+            ['Cookie Flags', 'HttpOnly · SameSite=Strict/Lax · Secure (prod)'],
+            ['CSRF Protection', 'Double-verified X-CSRF-Token + Origin check'],
+            ['Lockout Policy', data.security?.lockoutPolicy || '5 attempts / 15 min'],
+            ['Active Sessions', String(data.security?.activeSessions ?? 1)],
+            [
+              'Last Password Change',
+              data.security?.passwordChangedAt
+                ? new Date(data.security.passwordChangedAt).toLocaleString('en-IN')
+                : 'Initial environment hash',
+            ],
+          ].map(([k, v]) => (
+            <div
+              key={k}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#FCFBF7] px-3 py-2"
+            >
+              <dt className="font-semibold text-[#172033]/70">{k}</dt>
+              <dd className="font-bold text-[#102F68]">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </div>
+  )
+}
+
 function Field({ label, value, onChange, type = 'text', placeholder = '' }) {
   return (
     <div>
@@ -1536,7 +2183,7 @@ function Field({ label, value, onChange, type = 'text', placeholder = '' }) {
         value={value ?? ''}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="h-10 w-full rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] px-3 text-sm"
+        className={INPUT_CLS}
       />
     </div>
   )

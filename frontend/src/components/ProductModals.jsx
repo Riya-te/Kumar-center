@@ -10,7 +10,7 @@ import {
 } from 'lucide-react'
 import { useEffect } from 'react'
 import { isIllustrativeKey, resolveImageSrc } from '../data/media'
-import { buildWhatsAppLink } from '../lib/api'
+import { buildWhatsAppLink, formatProductPrice } from '../lib/api'
 import IllustrativeVisual from './IllustrativeVisual'
 
 export function ProductDetailModal({
@@ -122,6 +122,13 @@ export function ProductDetailModal({
                       {product.brand}
                     </span>
                   )}
+                  <span
+                    className={`rounded-full border border-[#FFC400]/50 bg-[#FFF8DC] px-2.5 py-0.5 text-[11px] font-extrabold text-[#102F68] ${
+                      lang === 'hi' ? 'font-hindi' : ''
+                    }`}
+                  >
+                    {formatProductPrice(product, lang)}
+                  </span>
                 </div>
 
                 <p className={`mt-4 text-sm leading-relaxed text-[#172033]/80 ${lang === 'hi' ? 'font-hindi' : ''}`}>

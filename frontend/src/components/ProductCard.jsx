@@ -2,7 +2,7 @@ import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } fro
 import { Check, ClipboardPlus, Heart, MessageCircle, Scale } from 'lucide-react'
 import { memo } from 'react'
 import { isIllustrativeKey, resolveImageSrc } from '../data/media'
-import { buildWhatsAppLink } from '../lib/api'
+import { buildWhatsAppLink, formatProductPrice } from '../lib/api'
 import IllustrativeVisual from './IllustrativeVisual'
 
 function ProductCard({
@@ -190,11 +190,20 @@ function ProductCard({
           {localizedDesc}
         </p>
 
-        <div className="mt-3">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <span
             className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${avail.cls}`}
           >
             {avail.label}
+          </span>
+          <span
+            className={`text-xs font-extrabold ${
+              product.priceType === 'fixed' && Number(product.price) > 0
+                ? 'text-[#102F68]'
+                : 'text-[#172033]/65'
+            } ${lang === 'hi' ? 'font-hindi' : ''}`}
+          >
+            {formatProductPrice(product, lang)}
           </span>
         </div>
 
