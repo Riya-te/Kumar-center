@@ -1,6 +1,7 @@
 import { ContactShadows } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { Component, useState } from 'react'
+import * as THREE from 'three'
 import { useInViewport } from '../hooks/useInViewport'
 import ShowcaseModels from './ShowcaseModels'
 import IndustrialEnvironment3D from './three/IndustrialEnvironment3D'
@@ -20,6 +21,8 @@ class WebGLErrorBoundary extends Component {
   }
 }
 
+const MOBILE_SHADOW_CONFIG = { enabled: false, type: THREE.PCFShadowMap }
+
 export default function ShowcaseScene3D({
   progressRef,
   pointerRef,
@@ -36,7 +39,7 @@ export default function ShowcaseScene3D({
       <div ref={wrapRef} className="h-full w-full">
         <Canvas
           frameloop={inView ? 'always' : 'demand'}
-          shadows={!compact}
+          shadows={compact ? MOBILE_SHADOW_CONFIG : 'percentage'}
           dpr={compact ? [1, 1.25] : [1, 1.75]}
           camera={{
             position: [0, compact ? 0.14 : 0.24, compact ? 6.25 : 5.65],

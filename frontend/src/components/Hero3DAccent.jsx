@@ -121,6 +121,8 @@ function HardwareEmblem3D() {
   )
 }
 
+const HERO_SHADOW_CONFIG = { enabled: false, type: THREE.PCFShadowMap }
+
 export default function Hero3DAccent() {
   const [wrapRef, inView] = useInViewport('120px 0px')
   const [contextLost, setContextLost] = useState(false)
@@ -155,6 +157,7 @@ export default function Hero3DAccent() {
       >
         <Canvas
           frameloop={inView ? 'always' : 'demand'}
+          shadows={HERO_SHADOW_CONFIG}
           dpr={[1, 1.5]}
           camera={{ position: [0, 0, 6.2], fov: 38 }}
           gl={{ alpha: true, antialias: true, powerPreference: 'low-power' }}
