@@ -449,25 +449,6 @@ export default function Hero({
                   alt="Kumar Center storefront at Getalsud Bazar, Angara, Ranchi"
                   className="h-full w-full object-cover object-center brightness-[1.05] contrast-[1.04] saturate-[1.06] transition-transform duration-700 hover:scale-[1.03]"
                 />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0B214B]/85 via-[#0B214B]/30 to-transparent sm:h-24"
-                />
-                <div className="absolute bottom-2.5 left-2.5 flex max-w-[calc(100%-1.25rem)] items-center gap-2 rounded-xl border border-white/15 bg-[#0B214B]/82 px-2.5 py-1.5 backdrop-blur-md sm:bottom-4 sm:left-4 sm:gap-2.5 sm:px-3 sm:py-2">
-                  <img
-                    src={MEDIA_MAP.logo}
-                    alt="Official Kumar Center Logo"
-                    className="h-7 w-7 shrink-0 rounded-full bg-white p-0.5 object-contain sm:h-9 sm:w-9"
-                  />
-                  <div className="min-w-0 leading-tight">
-                    <p className="font-hindi truncate text-[11px] font-bold text-[#FFC400] sm:text-xs">
-                      {settings.hindiName}
-                    </p>
-                    <p className="truncate text-[10px] font-medium text-white sm:text-[11px]">
-                      Getalsud Bazar · PIN {settings.pinCode}
-                    </p>
-                  </div>
-                </div>
               </div>
               </div>
             </motion.div>
