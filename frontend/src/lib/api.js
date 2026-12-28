@@ -1,3 +1,22 @@
+export const API_BASE_URL = String(import.meta.env.VITE_API_BASE_URL || '')
+  .trim()
+  .replace(/\/+$/, '')
+
+export function resolveApiUrl(path) {
+  const raw = String(path || '')
+  if (!API_BASE_URL || /^https?:\/\//i.test(raw)) return raw
+  return `${API_BASE_URL}${raw.startsWith('/') ? raw : `/${raw}`}`
+}
+
+export function resolveAssetUrl(url) {
+  const raw = String(url || '').trim()
+  if (!raw) return ''
+  if (raw.startsWith('/uploads/') && API_BASE_URL) {
+    return `${API_BASE_URL}${raw}`
+  }
+  return raw
+}
+
 // CSRF token is kept strictly in JS memory (never localStorage or sessionStorage).
 let csrfTokenMemory = ''
 
@@ -18,7 +37,7 @@ async function request(url, options = {}) {
     ...(options.headers || {}),
   }
 
-  const res = await fetch(url, {
+  const res = await fetch(resolveApiUrl(url), {
     credentials: 'include',
     ...options,
     headers,

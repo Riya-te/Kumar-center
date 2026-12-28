@@ -1,0 +1,25 @@
+# Never upload local secrets or environment files to Vercel
+.env
+.env.*
+backend/.env
+backend/.env.*
+frontend/.env
+frontend/.env.*
+!.env.example
+!backend/.env.example
+!frontend/.env.example
+
+# Never upload local JSON fallback data or dev-only caches
+backend/data/
+frontend/dist/
+node_modules/
+frontend/node_modules/
+backend/node_modules/
+
+# Logs, temp files, IDE metadata
+*.log
+*.tmp
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

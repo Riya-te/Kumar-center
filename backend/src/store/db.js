@@ -18,6 +18,8 @@ const MONGO_CONNECT_OPTS = {
   socketTimeoutMS: 45_000,
   heartbeatFrequencyMS: 10_000,
   maxPoolSize: 10,
+  minPoolSize: 0,
+  maxIdleTimeMS: 30_000,
   retryWrites: true,
   retryReads: true,
   family: 4,
@@ -77,6 +79,7 @@ let initialConnectInProgress = false
 let reconnectTimer = null
 let reconnectInFlight = false
 let configuredUri = ''
+let initPromise = null
 
 /**
  * Strips any MongoDB URI or embedded credential substring before logging or
@@ -492,6 +495,19 @@ function appendActivity(action, detail) {
   store.activityLog = [entry, ...(store.activityLog || [])].slice(0, 60)
 }
 
+async function ensureStoreReady({ strict = true } = {}) {
+  const status = getDatabaseStatus()
+  if (status.ready && cache) {
+    return { mode: status.storage }
+  }
+  if (!initPromise) {
+    initPromise = initStore({ strict }).finally(() => {
+      initPromise = null
+    })
+  }
+  return initPromise
+}
+
 async function closeStore() {
   clearReconnectTimer()
   hydrated = false
@@ -503,6 +519,7 @@ async function closeStore() {
 module.exports = {
   DatabaseUnavailableError,
   initStore,
+  ensureStoreReady,
   getStore,
   reloadAuthState,
   saveStore,

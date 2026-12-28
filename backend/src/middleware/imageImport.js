@@ -292,6 +292,17 @@ async function storeImageBuffer({ buffer, ext, mime, baseName, uploadsDir }) {
     return uploadToCloudinary(buffer, mime, safeBase)
   }
 
+  // Vercel serverless filesystem is read-only/ephemeral — require persistent object storage.
+  if (process.env.VERCEL) {
+    throw new Error(
+      'Image uploads in production require Cloudinary configuration (CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET).',
+    )
+  }
+
+  if (!fs.existsSync(uploadsDir)) {
+    fs.mkdirSync(uploadsDir, { recursive: true })
+  }
+
   const outName = `${safeBase}-${Date.now()}.${ext}`
   const outPath = path.join(uploadsDir, outName)
   fs.writeFileSync(outPath, buffer)

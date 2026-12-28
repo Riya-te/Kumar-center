@@ -36,6 +36,7 @@ import brandAnchor from '../assets/images/brands/anchor.svg'
 import brandSurya from '../assets/images/brands/surya.svg'
 import brandBerger from '../assets/images/brands/berger.png'
 import brandPrestige from '../assets/images/brands/prestige.svg'
+import { resolveAssetUrl } from '../lib/api'
 
 export const BRAND_LOGO_MAP = {
   'asian paints': brandAsianPaints,
@@ -54,7 +55,7 @@ export const BRAND_LOGO_MAP = {
 
 export function resolveBrandLogo(brand) {
   if (!brand) return null
-  if (brand.logoUrl && brand.logoUrl.trim()) return brand.logoUrl.trim()
+  if (brand.logoUrl && brand.logoUrl.trim()) return resolveAssetUrl(brand.logoUrl)
   const key = String(brand.name || '').trim().toLowerCase()
   return BRAND_LOGO_MAP[key] || null
 }
@@ -117,7 +118,7 @@ export function isIllustrativeKey(imageKey, imageUrl) {
 
 export function resolveImageSrc(item) {
   if (!item) return MEDIA_MAP.interiorShop
-  if (item.imageUrl && item.imageUrl.trim()) return item.imageUrl.trim()
+  if (item.imageUrl && item.imageUrl.trim()) return resolveAssetUrl(item.imageUrl)
   if (item.imageKey && MEDIA_MAP[item.imageKey]) return MEDIA_MAP[item.imageKey]
   return null
 }

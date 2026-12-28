@@ -10,6 +10,7 @@ const { z } = require('zod')
 const {
   DatabaseUnavailableError,
   initStore,
+  ensureStoreReady,
   getStore,
   reloadAuthState,
   saveStore,
@@ -43,22 +44,27 @@ const {
 } = require('./middleware/imageImport')
 
 const IS_PROD = process.env.NODE_ENV === 'production'
+const IS_VERCEL = Boolean(process.env.VERCEL)
 const PORT = Number(process.env.PORT || 5000)
 const ALLOWED_ORIGINS = (process.env.CLIENT_ORIGIN || (IS_PROD ? '' : 'http://localhost:5173'))
   .split(',')
-  .map((o) => o.trim())
+  .map((o) => o.trim().replace(/\/+$/, ''))
   .filter(Boolean)
 
-if (IS_PROD && (ALLOWED_ORIGINS.length === 0 || ALLOWED_ORIGINS.includes('*'))) {
-  console.error('[Fatal] CLIENT_ORIGIN must be set to exact HTTPS frontend origin(s) in production.')
-  process.exit(1)
+function assertProductionOriginsConfigured() {
+  if (IS_PROD && (ALLOWED_ORIGINS.length === 0 || ALLOWED_ORIGINS.includes('*'))) {
+    throw new Error(
+      'CLIENT_ORIGIN must be set to exact HTTPS frontend origin(s) in production (no wildcard *).',
+    )
+  }
 }
 
 const MAX_FAILED_ATTEMPTS = 5
 const LOCKOUT_MS = 15 * 60 * 1000 // 15 minutes
 
 const UPLOADS_DIR = path.join(__dirname, '..', 'uploads')
-if (!fs.existsSync(UPLOADS_DIR)) {
+// Avoid mkdir on Vercel's read-only serverless bundle filesystem.
+if (!IS_VERCEL && !fs.existsSync(UPLOADS_DIR)) {
   fs.mkdirSync(UPLOADS_DIR, { recursive: true })
 }
 
@@ -996,6 +1002,7 @@ app.use((err, _req, res, _next) => {
 })
 
 async function start() {
+  assertProductionOriginsConfigured()
   await initStore({ strict: IS_PROD })
   const store = getStore()
   const server = app.listen(PORT, () => {
@@ -1033,7 +1040,16 @@ async function start() {
   process.once('SIGTERM', shutdown)
 }
 
-start().catch((err) => {
-  console.error('[Fatal]', err)
-  process.exit(1)
-})
+if (require.main === module) {
+  start().catch((err) => {
+    console.error('[Fatal]', err)
+    process.exit(1)
+  })
+}
+
+module.exports = {
+  app,
+  ensureStoreReady,
+  assertProductionOriginsConfigured,
+  start,
+}
