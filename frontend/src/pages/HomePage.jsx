@@ -1,6 +1,7 @@
 import { ArrowRight, Clock, MapPin, MessageCircle, Phone, Sparkles } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import CallOwnerButton from '../components/CallOwnerButton'
 import ExploreSection from '../components/ExploreSection'
 import Hero from '../components/Hero'
 import LightAmbientBackdrop from '../components/LightAmbientBackdrop'
@@ -332,19 +333,24 @@ export default function HomePage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap items-start gap-3">
               <a
                 href={waUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-[#FFC400] px-5 text-sm font-extrabold text-[#102F68] shadow-md transition hover:bg-[#FFD02C]"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[#FFC400] px-5 text-sm font-extrabold text-[#102F68] shadow-md transition hover:bg-[#FFD02C]"
               >
                 <MessageCircle className="h-4.5 w-4.5" />
                 <span>{t.nav.whatsapp}</span>
               </a>
+              <CallOwnerButton
+                phone={settings.phone}
+                ownerName={settings.ownerName}
+                variant="dark"
+              />
               <Link
                 to="/contact"
-                className="inline-flex min-h-[46px] items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 text-sm font-bold text-white transition hover:border-[#FFC400] hover:bg-white/20"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 text-sm font-bold text-white transition hover:border-[#FFC400] hover:bg-white/20"
               >
                 <span>{lang === 'hi' ? 'संपर्क और दिशा-निर्देश' : 'Contact & Directions'}</span>
                 <ArrowRight className="h-4 w-4" />

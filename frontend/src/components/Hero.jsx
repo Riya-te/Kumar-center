@@ -20,6 +20,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { MEDIA_MAP } from '../data/media'
 import { getShopOpenStatus } from '../lib/hours'
+import CallOwnerButton from './CallOwnerButton'
 import HeroFloatingObjects from './HeroFloatingObjects'
 
 const Hero3DAccent = lazy(() => import('./Hero3DAccent'))
@@ -371,7 +372,7 @@ export default function Hero({
             initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, delay: 0.34 }}
-            className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center"
+            className="mt-7 flex flex-wrap items-start gap-3"
           >
             <Link
               to="/products"
@@ -387,6 +388,12 @@ export default function Hero({
             >
               <span>{t.hero.bulkBtn}</span>
             </Link>
+
+            <CallOwnerButton
+              phone={settings.phone}
+              ownerName={settings.ownerName}
+              variant="dark"
+            />
           </motion.div>
 
           {/* Location + Department Strip */}

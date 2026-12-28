@@ -13,6 +13,7 @@ import {
 import { useEffect, useState } from 'react'
 import { api, buildMapsUrl, buildWhatsAppLink } from '../lib/api'
 import { getShopOpenStatus } from '../lib/hours'
+import CallOwnerButton from './CallOwnerButton'
 import LightAmbientBackdrop from './LightAmbientBackdrop'
 import OrnamentalDivider from './OrnamentalDivider'
 
@@ -125,7 +126,7 @@ export default function ContactSection({ settings, lang, t }) {
 
             <div className="rounded-2xl border border-[#DCE4F0] bg-[#F4F6FA] p-5">
               <div className="space-y-4">
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-center gap-3">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#102F68] text-[#FFC400]">
                       <Phone className="h-4.5 w-4.5" />
@@ -134,23 +135,28 @@ export default function ContactSection({ settings, lang, t }) {
                       <p className="text-[11px] font-bold uppercase tracking-wider text-[#102F68]/65">
                         {t.contact.phoneLabel}
                       </p>
-                      <a
-                        href={`tel:+91${settings.phone}`}
-                        className="font-display text-base font-extrabold text-[#102F68] hover:underline"
-                      >
+                      <p className="font-display text-base font-extrabold text-[#102F68]">
                         {settings.phone}
-                      </a>
+                      </p>
                     </div>
                   </div>
-                  <a
-                    href={waUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#FFC400] px-3.5 text-xs font-bold text-[#102F68] transition hover:bg-[#FFD02C]"
-                  >
-                    <MessageCircle className="h-4 w-4" />
-                    <span>{t.contact.chatBtn}</span>
-                  </a>
+                  <div className="flex flex-wrap items-start gap-2">
+                    <CallOwnerButton
+                      phone={settings.phone}
+                      ownerName={settings.ownerName}
+                      variant="light"
+                      size="sm"
+                    />
+                    <a
+                      href={waUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#FFC400] px-3.5 text-xs font-bold text-[#102F68] transition hover:bg-[#FFD02C]"
+                    >
+                      <MessageCircle className="h-4 w-4" />
+                      <span>{t.contact.chatBtn}</span>
+                    </a>
+                  </div>
                 </div>
 
                 <div className="flex items-center gap-3 border-t border-[#DCE4F0] pt-3.5">
@@ -353,6 +359,11 @@ export default function ContactSection({ settings, lang, t }) {
                   <MessageCircle className="h-4 w-4" />
                   <span>{t.contact.waUsBtn}</span>
                 </a>
+                <CallOwnerButton
+                  phone={settings.phone}
+                  ownerName={settings.ownerName}
+                  variant="light"
+                />
               </div>
             </form>
           </div>
