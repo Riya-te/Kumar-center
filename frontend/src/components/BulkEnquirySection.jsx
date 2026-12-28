@@ -25,6 +25,7 @@ export default function BulkEnquirySection({
   const [form, setForm] = useState({
     name: '',
     phone: '',
+    email: '',
     productOrCategory: '',
     quantity: '',
     message: '',
@@ -49,6 +50,7 @@ export default function BulkEnquirySection({
       const res = await api.submitEnquiry({
         name: form.name,
         phone: form.phone,
+        email: form.email.trim(),
         enquiryType: 'bulk',
         productOrCategory: productOrCategoryValue,
         quantity: form.quantity,
@@ -60,6 +62,7 @@ export default function BulkEnquirySection({
       setForm({
         name: '',
         phone: '',
+        email: '',
         productOrCategory: '',
         quantity: '',
         message: '',
@@ -283,6 +286,19 @@ export default function BulkEnquirySection({
                   value={form.quantity}
                   onChange={(e) => setForm({ ...form, quantity: e.target.value })}
                   placeholder={t.bulk.qtyPlaceholder}
+                  className="h-11 w-full rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] px-3.5 text-sm focus:border-[#102F68] focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-xs font-bold text-[#102F68]">
+                  {t.contact?.emailInputLabel || 'Email (Optional)'}
+                </label>
+                <input
+                  type="email"
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  placeholder="you@example.com"
                   className="h-11 w-full rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] px-3.5 text-sm focus:border-[#102F68] focus:bg-white focus:outline-none"
                 />
               </div>

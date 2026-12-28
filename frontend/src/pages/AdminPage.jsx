@@ -3,6 +3,7 @@ import {
   Camera,
   CheckCircle2,
   ClipboardList,
+  Copy,
   ExternalLink,
   ImagePlus,
   KeyRound,
@@ -10,11 +11,13 @@ import {
   LayoutDashboard,
   Lock,
   LogOut,
+  Mail,
   Menu,
   MessageCircle,
   Package,
   PackageCheck,
   Pencil,
+  Phone,
   Plus,
   Search,
   Settings,
@@ -26,7 +29,21 @@ import {
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { MEDIA_MAP, MEDIA_OPTIONS, resolveImageSrc } from '../data/media'
-import { api, buildWhatsAppLink, formatProductPrice, normalizeAvailability } from '../lib/api'
+import { api, formatProductPrice, normalizeAvailability } from '../lib/api'
+import {
+  CALL_HOURS_MESSAGE,
+  ENQUIRY_EMAIL_SUBJECT,
+  buildCustomerEmailBody,
+  buildCustomerEnquiryReplyMessage,
+  buildMailtoUrl,
+  buildTelUrl,
+  buildWhatsAppReplyUrl,
+  copyTextSafely,
+  isCallWindowOpenIST,
+  isMobileDevice,
+  isValidCustomerEmail,
+  normalizeIndianPhone,
+} from '../lib/phone'
 
 const AdminOverview3D = lazy(() => import('../components/AdminOverview3D'))
 
@@ -2035,16 +2052,46 @@ function GalleryTab({ data, onRefresh, onToast }) {
 
 function EnquiriesTab({ data, onRefresh, onToast }) {
   const [filter, setFilter] = useState('all')
+  const [callDialog, setCallDialog] = useState(null) // { name, phoneDisplay, phoneE164, telUrl }
+  const [callWindow, setCallWindow] = useState(() => isCallWindowOpenIST())
+
+  // Recheck Asia/Kolkata (IST) calling hours periodically and when the tab regains focus
+  useEffect(() => {
+    const refreshHours = () => setCallWindow(isCallWindowOpenIST())
+    const timer = window.setInterval(refreshHours, 30_000)
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') refreshHours()
+    }
+    window.addEventListener('focus', refreshHours)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('focus', refreshHours)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [])
+
   const items = data.enquiries.filter((e) =>
     filter === 'all' ? true : e.status === filter || e.enquiryType === filter,
   )
 
+  const handleCopy = async (text, label) => {
+    const ok = await copyTextSafely(text)
+    if (ok) onToast('success', `${label} copied: ${text}`)
+    else onToast('error', `Could not copy ${label.toLowerCase()}. Please copy it manually.`)
+  }
+
   return (
     <div className="space-y-4 rounded-2xl border border-[#E6DEC9] bg-white p-5 shadow-xs">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-base font-extrabold text-[#102F68]">
-          Customer &amp; Bulk Enquiries ({items.length})
-        </h2>
+        <div>
+          <h2 className="font-display text-base font-extrabold text-[#102F68]">
+            Customer &amp; Bulk Enquiries ({items.length})
+          </h2>
+          <p className="mt-0.5 text-[11px] text-[#172033]/65">
+            WhatsApp and Email remain available anytime. Phone calls are enabled only from 7:00 AM to 8:00 PM IST. Contact actions never auto-send or change enquiry status — update status manually after contacting the customer.
+          </p>
+        </div>
         <div className="flex flex-wrap gap-1.5">
           {['all', 'new', 'contacted', 'resolved', 'bulk'].map((f) => (
             <button
@@ -2063,89 +2110,294 @@ function EnquiriesTab({ data, onRefresh, onToast }) {
         </div>
       </div>
 
+      {!callWindow.open && (
+        <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-900">
+          <Phone className="h-3.5 w-3.5 shrink-0 text-amber-700" />
+          <span>{CALL_HOURS_MESSAGE} WhatsApp and Email remain available.</span>
+        </div>
+      )}
+
       {items.length === 0 ? (
         <p className="py-10 text-center text-sm text-[#172033]/65">
           No enquiries in this view yet.
         </p>
       ) : (
         <div className="space-y-3">
-          {items.map((enq) => (
-            <div
-              key={enq.id}
-              className="rounded-xl border border-[#EAE2D0] bg-[#FCFBF7] p-4"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <p className="font-display text-sm font-extrabold text-[#102F68]">
-                    {enq.name}{' '}
-                    <span className="ml-2 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold uppercase text-[#102F68] ring-1 ring-[#EAE2D0]">
-                      {enq.enquiryType}
-                    </span>
-                  </p>
-                  <p className="mt-0.5 text-xs text-[#172033]/80">
-                    Contact: <strong>{enq.phone}</strong>
-                    {enq.email ? ` · ${enq.email}` : ''} ·{' '}
-                    {new Date(enq.createdAt).toLocaleString('en-IN')}
-                  </p>
-                  {enq.productOrCategory && (
-                    <p className="mt-1 text-xs font-semibold text-[#102F68]">
-                      Product/Category: {enq.productOrCategory}{' '}
-                      {enq.quantity ? `· Qty: ${enq.quantity}` : ''}
+          {items.map((enq) => {
+            const phoneInfo = normalizeIndianPhone(enq.phone)
+            const replyMessage = buildCustomerEnquiryReplyMessage(enq)
+            const waUrl = phoneInfo.valid ? buildWhatsAppReplyUrl(enq.phone, replyMessage) : null
+            const telUrl = phoneInfo.valid ? buildTelUrl(enq.phone) : null
+            const hasEmail = isValidCustomerEmail(enq.email)
+            const mailtoUrl = hasEmail
+              ? buildMailtoUrl(
+                  enq.email,
+                  ENQUIRY_EMAIL_SUBJECT,
+                  buildCustomerEmailBody(enq),
+                )
+              : null
+            const canCallNow = phoneInfo.valid && callWindow.open
+
+            return (
+              <div
+                key={enq.id}
+                className="rounded-xl border border-[#EAE2D0] bg-[#FCFBF7] p-4"
+              >
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-display text-sm font-extrabold text-[#102F68]">
+                      {enq.name}{' '}
+                      <span className="ml-2 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold uppercase text-[#102F68] ring-1 ring-[#EAE2D0]">
+                        {enq.enquiryType}
+                      </span>
                     </p>
-                  )}
-                  <p className="mt-1.5 text-sm text-[#172033]">{enq.message}</p>
+                    <p className="mt-0.5 text-xs text-[#172033]/80">
+                      Contact:{' '}
+                      <strong>{phoneInfo.valid ? phoneInfo.display : enq.phone || 'Not provided'}</strong>
+                      {hasEmail ? ` · ${enq.email.trim()}` : ''} ·{' '}
+                      {new Date(enq.createdAt).toLocaleString('en-IN')}
+                    </p>
+                    {!phoneInfo.valid && (
+                      <p className="mt-1 inline-block rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200">
+                        {phoneInfo.reason} Contact actions require a valid 10-digit Indian mobile number.
+                      </p>
+                    )}
+                    {enq.productOrCategory && (
+                      <p className="mt-1 text-xs font-semibold text-[#102F68]">
+                        Product/Category: {enq.productOrCategory}{' '}
+                        {enq.quantity ? `· Qty: ${enq.quantity}` : ''}
+                      </p>
+                    )}
+                    <p className="mt-1.5 text-sm text-[#172033]">{enq.message}</p>
+                  </div>
+
+                  {/* Manual status control & delete */}
+                  <div className="flex shrink-0 items-center gap-2">
+                    <select
+                      aria-label={`Status for ${enq.name}`}
+                      value={enq.status}
+                      onChange={async (e) => {
+                        try {
+                          await api.updateEnquiryStatus(enq.id, e.target.value)
+                          onToast('success', 'Enquiry status updated.')
+                          await onRefresh()
+                        } catch (err) {
+                          onToast('error', err.message)
+                        }
+                      }}
+                      className="h-9 rounded-lg border border-[#E6DEC9] bg-white px-2.5 text-xs font-bold text-[#102F68]"
+                    >
+                      <option value="new">New</option>
+                      <option value="contacted">Contacted</option>
+                      <option value="resolved">Resolved</option>
+                    </select>
+                    <button
+                      type="button"
+                      aria-label={`Delete enquiry from ${enq.name}`}
+                      onClick={async () => {
+                        if (!window.confirm('Delete enquiry?')) return
+                        try {
+                          await api.deleteEnquiry(enq.id)
+                          onToast('success', 'Enquiry deleted.')
+                          await onRefresh()
+                        } catch (err) {
+                          onToast('error', err.message)
+                        }
+                      }}
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-red-200 bg-white text-red-600 transition hover:bg-red-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <select
-                    value={enq.status}
-                    onChange={async (e) => {
-                      try {
-                        await api.updateEnquiryStatus(enq.id, e.target.value)
-                        onToast('success', 'Enquiry status updated.')
-                        await onRefresh()
-                      } catch (err) {
-                        onToast('error', err.message)
-                      }
-                    }}
-                    className="h-9 rounded-lg border border-[#E6DEC9] bg-white px-2.5 text-xs font-bold text-[#102F68]"
-                  >
-                    <option value="new">New</option>
-                    <option value="contacted">Contacted</option>
-                    <option value="resolved">Resolved</option>
-                  </select>
-                  <a
-                    href={buildWhatsAppLink(
-                      enq.phone,
-                      `Hello ${enq.name}, this is Kumar Center responding to your enquiry.`,
-                    )}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex h-9 items-center gap-1 rounded-lg bg-[#FFC400] px-3 text-xs font-bold text-[#102F68]"
-                  >
-                    <MessageCircle className="h-3.5 w-3.5" />
-                    Reply
-                  </a>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      if (!window.confirm('Delete enquiry?')) return
-                      try {
-                        await api.deleteEnquiry(enq.id)
-                        onToast('success', 'Enquiry deleted.')
-                        await onRefresh()
-                      } catch (err) {
-                        onToast('error', err.message)
-                      }
-                    }}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-red-200 bg-white text-red-600"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                {/* Customer Contact Action Bar */}
+                <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#EAE2D0]/80 pt-3">
+                  {phoneInfo.valid ? (
+                    <>
+                      {/* WhatsApp Reply — always available */}
+                      <a
+                        href={waUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="Opens WhatsApp if registered on this number; does not auto-send."
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#FFC400] px-3 text-xs font-bold text-[#102F68] shadow-xs transition hover:bg-[#FFD02C]"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        <span>WhatsApp Reply</span>
+                      </a>
+
+                      {/* Call Customer — enabled strictly 7:00 AM to 8:00 PM IST */}
+                      {canCallNow ? (
+                        isMobileDevice() ? (
+                          <a
+                            href={telUrl}
+                            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#102F68] px-3 text-xs font-bold text-white transition hover:bg-[#1A428A]"
+                          >
+                            <Phone className="h-3.5 w-3.5 text-[#FFC400]" />
+                            <span>Call Customer</span>
+                          </a>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              // Re-verify IST boundary right on click before opening call dialog
+                              const latest = isCallWindowOpenIST()
+                              setCallWindow(latest)
+                              if (!latest.open) {
+                                onToast('error', CALL_HOURS_MESSAGE)
+                                return
+                              }
+                              setCallDialog({
+                                name: enq.name,
+                                phoneDisplay: phoneInfo.display,
+                                phoneE164: phoneInfo.e164,
+                                telUrl,
+                              })
+                            }}
+                            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#102F68] px-3 text-xs font-bold text-white transition hover:bg-[#1A428A]"
+                          >
+                            <Phone className="h-3.5 w-3.5 text-[#FFC400]" />
+                            <span>Call Customer</span>
+                          </button>
+                        )
+                      ) : (
+                        <button
+                          type="button"
+                          disabled
+                          title={CALL_HOURS_MESSAGE}
+                          className="inline-flex h-9 cursor-not-allowed items-center gap-1.5 rounded-lg bg-[#EAE2D0]/70 px-3 text-xs font-bold text-[#172033]/50"
+                        >
+                          <Phone className="h-3.5 w-3.5" />
+                          <span>Call Customer</span>
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(phoneInfo.e164, 'Phone number')}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E6DEC9] bg-white px-3 text-xs font-bold text-[#172033] transition hover:border-[#102F68]/40 hover:bg-[#FAF7F0]"
+                      >
+                        <Copy className="h-3.5 w-3.5 text-[#102F68]" />
+                        <span>Copy Number</span>
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <span className="inline-flex h-9 cursor-not-allowed items-center gap-1.5 rounded-lg bg-[#EAE2D0]/60 px-3 text-xs font-bold text-[#172033]/45">
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        WhatsApp Reply
+                      </span>
+                      <span className="inline-flex h-9 cursor-not-allowed items-center gap-1.5 rounded-lg bg-[#EAE2D0]/60 px-3 text-xs font-bold text-[#172033]/45">
+                        <Phone className="h-3.5 w-3.5" />
+                        Call Customer
+                      </span>
+                      {enq.phone && (
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(enq.phone, 'Raw number')}
+                          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E6DEC9] bg-white px-3 text-xs font-bold text-[#172033] transition hover:bg-[#FAF7F0]"
+                        >
+                          <Copy className="h-3.5 w-3.5 text-[#102F68]" />
+                          Copy Number
+                        </button>
+                      )}
+                    </>
+                  )}
+
+                  {/* Email Customer — shown when valid email exists, clear note when missing */}
+                  {hasEmail && mailtoUrl ? (
+                    <a
+                      href={mailtoUrl}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#DCE4F0] bg-[#F4F6FA] px-3 text-xs font-bold text-[#102F68] transition hover:border-[#102F68]/40 hover:bg-white"
+                    >
+                      <Mail className="h-3.5 w-3.5" />
+                      <span>Email Customer</span>
+                    </a>
+                  ) : (
+                    <span className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-dashed border-[#E6DEC9] bg-white/70 px-3 text-xs font-medium text-[#172033]/55">
+                      <Mail className="h-3.5 w-3.5" />
+                      <span>Email not provided</span>
+                    </span>
+                  )}
+
+                  {phoneInfo.valid && !callWindow.open && (
+                    <span className="text-[11px] font-semibold text-amber-800">
+                      {CALL_HOURS_MESSAGE}
+                    </span>
+                  )}
                 </div>
               </div>
+            )
+          })}
+        </div>
+      )}
+
+      {/* Desktop Phone Call Dialog (only opened during 7:00 AM – 8:00 PM IST) */}
+      {callDialog && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="call-dialog-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B214B]/55 p-4 backdrop-blur-[2px]"
+          onClick={() => setCallDialog(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-[#E6DEC9] bg-white p-5 shadow-2xl sm:p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3
+                  id="call-dialog-title"
+                  className="font-display text-base font-extrabold text-[#102F68]"
+                >
+                  Call Customer — {callDialog.name}
+                </h3>
+                <p className="mt-1 text-xs text-[#172033]/75">
+                  You can call this customer from a mobile phone using the number below. Clicking Call does not automatically mark the enquiry as Contacted.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close call dialog"
+                onClick={() => setCallDialog(null)}
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E6DEC9] text-[#102F68] hover:bg-[#FAF7F0]"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
-          ))}
+
+            <div className="mt-4 rounded-xl border border-[#EAE2D0] bg-[#FAF7F0] p-4 text-center">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#102F68]/70">
+                Customer Mobile Number
+              </p>
+              <p className="mt-1 font-display text-xl font-extrabold tracking-wide text-[#102F68]">
+                {callDialog.phoneDisplay}
+              </p>
+              <p className="mt-0.5 text-xs font-semibold text-[#172033]/60">
+                {callDialog.phoneE164}
+              </p>
+            </div>
+
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => handleCopy(callDialog.phoneE164, 'Phone number')}
+                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#102F68] px-4 text-xs font-bold text-[#FFC400] hover:bg-[#1A428A]"
+              >
+                <Copy className="h-3.5 w-3.5" />
+                Copy Number
+              </button>
+              <a
+                href={callDialog.telUrl}
+                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#FFC400] px-4 text-xs font-bold text-[#102F68] hover:bg-[#FFD02C]"
+              >
+                <Phone className="h-3.5 w-3.5" />
+                Open Dialer
+              </a>
+            </div>
+          </div>
         </div>
       )}
     </div>

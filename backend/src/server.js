@@ -118,7 +118,13 @@ const changePasswordSchema = z.object({
 const enquirySchema = z.object({
   name: z.string().trim().min(2, 'Please enter your name.').max(100),
   phone: z.string().trim().min(8, 'Please enter a valid phone number.').max(20),
-  email: z.string().trim().email('Invalid email address.').optional().or(z.literal('')),
+  email: z.preprocess(
+    (v) => (typeof v === 'string' ? v.trim() : v),
+    z
+      .union([z.literal(''), z.string().email('Invalid email address.').max(160)])
+      .optional()
+      .default(''),
+  ),
   enquiryType: z.enum(['general', 'product', 'bulk']).default('general'),
   productOrCategory: z.string().trim().max(240).optional().default(''),
   quantity: z.string().trim().max(120).optional().default(''),
