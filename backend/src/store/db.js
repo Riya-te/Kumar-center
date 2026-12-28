@@ -12,12 +12,15 @@ const {
 const DATA_DIR = path.join(__dirname, '..', '..', 'data')
 const STORE_FILE = path.join(DATA_DIR, 'store.json')
 const STATE_KEY = 'kumar-center-state'
+const IS_VERCEL = Boolean(process.env.VERCEL)
+const QUERY_MAX_TIME_MS = IS_VERCEL ? 5_000 : 15_000
 const MONGO_CONNECT_OPTS = {
-  serverSelectionTimeoutMS: 15_000,
-  connectTimeoutMS: 15_000,
-  socketTimeoutMS: 45_000,
+  // Serverless must fail fast well inside Vercel's invocation window (never 15s x 2 = 31s!).
+  serverSelectionTimeoutMS: IS_VERCEL ? 5_000 : 15_000,
+  connectTimeoutMS: IS_VERCEL ? 5_000 : 15_000,
+  socketTimeoutMS: IS_VERCEL ? 15_000 : 45_000,
   heartbeatFrequencyMS: 10_000,
-  maxPoolSize: 10,
+  maxPoolSize: IS_VERCEL ? 5 : 10,
   minPoolSize: 0,
   maxIdleTimeMS: 30_000,
   retryWrites: true,
@@ -184,7 +187,9 @@ function isConnectionError(err) {
 }
 
 async function hydrateFromMongo() {
-  const doc = await StateModel.findOne({ key: STATE_KEY }).lean()
+  const doc = await StateModel.findOne({ key: STATE_KEY })
+    .maxTimeMS(QUERY_MAX_TIME_MS)
+    .lean()
   if (doc && doc.payload) {
     cache = doc.payload
   } else {
@@ -210,6 +215,9 @@ function clearReconnectTimer() {
  * but `hydrated === false`.
  */
 function scheduleReconnect() {
+  // Never run background retry timers inside Vercel serverless functions;
+  // fail fast with 503 and let the next incoming request retry cleanly.
+  if (IS_VERCEL) return
   if (!mongoConfigured || !configuredUri || initialConnectInProgress) return
   if (reconnectTimer || reconnectInFlight) return
   if (mongoose.connection.readyState === 1 && hydrated) return
@@ -331,7 +339,8 @@ async function initStore({ strict = false } = {}) {
     registerConnectionListeners()
 
     try {
-      await connectMongoWithRetry(mongoUri, 2)
+      // Single fast attempt on Vercel serverless; 2 retries only for persistent local servers.
+      await connectMongoWithRetry(mongoUri, IS_VERCEL ? 1 : 2)
       await hydrateFromMongo()
       clearReconnectTimer()
       console.log(
@@ -348,6 +357,11 @@ async function initStore({ strict = false } = {}) {
         '[DB] Refusing to fall back to local JSON store while MONGODB_URI is configured. Admin authentication and writes will return 503 until MongoDB reconnects.',
       )
 
+      // Clean up half-open/stuck sockets in serverless so the next request retries cleanly.
+      if (IS_VERCEL && mongoose.connection.readyState !== 1 && mongoose.connection.readyState !== 0) {
+        await mongoose.disconnect().catch(() => {})
+      }
+
       if (strict || isProd) {
         throw new DatabaseUnavailableError(
           `MongoDB connection failed: ${lastDbError}${hint ? ` ${hint}` : ''}`,
@@ -358,7 +372,7 @@ async function initStore({ strict = false } = {}) {
       return { mode: getStorageMode(), error: lastDbError }
     } finally {
       initialConnectInProgress = false
-      if (mongoConfigured && !getDatabaseStatus().ready) {
+      if (!IS_VERCEL && mongoConfigured && !getDatabaseStatus().ready) {
         scheduleReconnect()
       }
     }
@@ -366,6 +380,7 @@ async function initStore({ strict = false } = {}) {
 
   // Never silently use ephemeral JSON storage in production.
   if (isProd) {
+    lastDbError = 'MONGODB_URI is required in production.'
     throw new DatabaseUnavailableError(
       'MONGODB_URI is required in production. Refusing to start with local JSON storage.',
     )
@@ -415,7 +430,9 @@ async function reloadAuthState() {
       const doc = await StateModel.findOne(
         { key: STATE_KEY },
         { 'payload.adminAuth': 1, 'payload.sessions': 1 },
-      ).lean()
+      )
+        .maxTimeMS(QUERY_MAX_TIME_MS)
+        .lean()
       if (doc?.payload) {
         current.adminAuth = doc.payload.adminAuth ?? null
         current.sessions = Array.isArray(doc.payload.sessions) ? doc.payload.sessions : []
@@ -500,11 +517,17 @@ async function ensureStoreReady({ strict = true } = {}) {
   if (status.ready && cache) {
     return { mode: status.storage }
   }
-  if (!initPromise) {
-    initPromise = initStore({ strict }).finally(() => {
-      initPromise = null
-    })
+  const shared = globalThis.__kcMongoInitPromise || initPromise
+  if (shared) {
+    return shared
   }
+  initPromise = initStore({ strict }).finally(() => {
+    initPromise = null
+    if (globalThis.__kcMongoInitPromise) {
+      globalThis.__kcMongoInitPromise = null
+    }
+  })
+  globalThis.__kcMongoInitPromise = initPromise
   return initPromise
 }
 
