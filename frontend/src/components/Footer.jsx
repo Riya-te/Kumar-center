@@ -131,21 +131,21 @@ export default function Footer({ settings, categories, lang, t, onSelectCategory
               </h3>
               <ul className="mt-4 space-y-2.5 text-sm">
                 {[
-                  { label: t.nav.home, href: '#home' },
-                  { label: t.nav.products, href: '#products' },
-                  { label: t.nav.brands, href: '#brands' },
-                  { label: t.nav.founder, href: '#founder' },
-                  { label: t.nav.gallery, href: '#gallery' },
-                  { label: t.nav.bulk, href: '#bulk' },
-                  { label: t.nav.contact, href: '#contact' },
+                  { label: t.nav.home, to: '/' },
+                  { label: t.nav.products, to: '/products' },
+                  { label: t.nav.brands, to: '/brands' },
+                  { label: t.nav.founder, to: '/our-story' },
+                  { label: t.nav.gallery, to: '/gallery' },
+                  { label: t.nav.bulk, to: '/contact#bulk' },
+                  { label: t.nav.contact, to: '/contact' },
                 ].map((link) => (
-                  <li key={link.href}>
-                    <a
-                      href={link.href}
+                  <li key={link.to}>
+                    <Link
+                      to={link.to}
                       className={`text-[#DCE4F0]/85 transition hover:text-[#FFC400] ${lang === 'hi' ? 'font-hindi' : ''}`}
                     >
                       {link.label}
-                    </a>
+                    </Link>
                   </li>
                 ))}
               </ul>

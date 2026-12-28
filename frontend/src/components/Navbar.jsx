@@ -9,16 +9,17 @@ import {
   X,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { MEDIA_MAP } from '../data/media'
 import { buildWhatsAppLink } from '../lib/api'
 
 const NAV_KEYS = [
-  { id: 'home', key: 'home', href: '#home' },
-  { id: 'products', key: 'products', href: '#products' },
-  { id: 'brands', key: 'brands', href: '#brands' },
-  { id: 'founder', key: 'founder', href: '#founder' },
-  { id: 'gallery', key: 'gallery', href: '#gallery' },
-  { id: 'contact', key: 'contact', href: '#contact' },
+  { id: 'home', key: 'home', to: '/' },
+  { id: 'products', key: 'products', to: '/products' },
+  { id: 'brands', key: 'brands', to: '/brands' },
+  { id: 'founder', key: 'founder', to: '/our-story' },
+  { id: 'gallery', key: 'gallery', to: '/gallery' },
+  { id: 'contact', key: 'contact', to: '/contact' },
 ]
 
 export default function Navbar({
@@ -29,33 +30,20 @@ export default function Navbar({
   basketCount,
   onOpenBasket,
 }) {
+  const { pathname } = useLocation()
   const [scrolled, setScrolled] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [activeId, setActiveId] = useState('home')
+
+  const isRouteActive = (to) => {
+    if (to === '/') return pathname === '/'
+    return pathname === to || pathname.startsWith(`${to}/`)
+  }
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 36)
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
-  }, [])
-
-  useEffect(() => {
-    const sections = NAV_KEYS.map((item) => document.getElementById(item.id)).filter(
-      Boolean,
-    )
-    if (!sections.length) return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)
-        if (visible[0]) setActiveId(visible[0].target.id)
-      },
-      { rootMargin: '-25% 0px -55% 0px', threshold: [0.1, 0.35, 0.6] },
-    )
-    sections.forEach((sec) => observer.observe(sec))
-    return () => observer.disconnect()
   }, [])
 
   useEffect(() => {
@@ -80,13 +68,7 @@ export default function Navbar({
     }
   }, [mobileOpen])
 
-  const handleNavClick = (e, href, id) => {
-    e.preventDefault()
-    setActiveId(id)
-    setMobileOpen(false)
-    const target = document.querySelector(href)
-    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
+  const closeMobile = () => setMobileOpen(false)
 
   const waLink = buildWhatsAppLink(
     settings.whatsappNumber,
@@ -104,9 +86,9 @@ export default function Navbar({
       >
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           {/* Larger Balanced Official Logo & Lockup */}
-          <a
-            href="#home"
-            onClick={(e) => handleNavClick(e, '#home', 'home')}
+          <Link
+            to="/"
+            onClick={closeMobile}
             className="group flex shrink-0 items-center gap-3 rounded-xl sm:gap-3.5"
             aria-label={`${settings.businessName} — Home`}
           >
@@ -133,7 +115,7 @@ export default function Navbar({
                 </span>
               </span>
             </span>
-          </a>
+          </Link>
 
           {/* Desktop Navigation */}
           <nav
@@ -141,12 +123,11 @@ export default function Navbar({
             className="hidden items-center gap-0.5 rounded-full border border-white/15 bg-white/[0.07] p-1 backdrop-blur-md xl:flex"
           >
             {NAV_KEYS.map((item) => {
-              const isActive = activeId === item.id
+              const isActive = isRouteActive(item.to)
               return (
-                <a
+                <Link
                   key={item.id}
-                  href={item.href}
-                  onClick={(e) => handleNavClick(e, item.href, item.id)}
+                  to={item.to}
                   className={`relative rounded-full px-3.5 py-2 text-sm font-medium transition-colors duration-200 ${
                     isActive
                       ? 'text-[#102F68]'
@@ -167,7 +148,7 @@ export default function Navbar({
                   <span className={`relative z-10 ${lang === 'hi' ? 'font-hindi' : ''}`}>
                     {t.nav[item.key]}
                   </span>
-                </a>
+                </Link>
               )
             })}
           </nav>
@@ -356,12 +337,12 @@ export default function Navbar({
 
               <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-4 py-5">
                 {NAV_KEYS.map((item) => {
-                  const isActive = activeId === item.id
+                  const isActive = isRouteActive(item.to)
                   return (
-                    <a
+                    <Link
                       key={item.id}
-                      href={item.href}
-                      onClick={(e) => handleNavClick(e, item.href, item.id)}
+                      to={item.to}
+                      onClick={closeMobile}
                       className={`flex min-h-[48px] items-center justify-between rounded-xl px-4 text-base font-semibold transition ${
                         isActive
                           ? 'bg-[#FFC400] text-[#102F68]'
@@ -371,17 +352,17 @@ export default function Navbar({
                       <span className={lang === 'hi' ? 'font-hindi' : ''}>
                         {t.nav[item.key]}
                       </span>
-                    </a>
+                    </Link>
                   )
                 })}
-                <a
-                  href="#bulk"
-                  onClick={(e) => handleNavClick(e, '#bulk', 'bulk')}
+                <Link
+                  to="/contact#bulk"
+                  onClick={closeMobile}
                   className="mt-2 flex min-h-[48px] items-center justify-between rounded-xl border border-white/15 bg-white/[0.06] px-4 text-sm font-semibold text-[#FFC400]"
                 >
                   <span>{t.nav.bulk}</span>
                   <ClipboardList className="h-4 w-4" />
-                </a>
+                </Link>
               </nav>
 
               <div className="border-t border-white/12 p-5">

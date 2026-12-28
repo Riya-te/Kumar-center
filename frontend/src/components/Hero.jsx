@@ -17,6 +17,7 @@ import {
   Zap,
 } from 'lucide-react'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { MEDIA_MAP } from '../data/media'
 import { getShopOpenStatus } from '../lib/hours'
 import HeroFloatingObjects from './HeroFloatingObjects'
@@ -142,10 +143,6 @@ export default function Hero({
 
   const handleSearchSubmit = (e) => {
     e.preventDefault()
-    if (!query.trim()) {
-      document.querySelector('#products')?.scrollIntoView({ behavior: 'smooth' })
-      return
-    }
     setFocused(false)
     onJumpToSearch?.(query.trim())
   }
@@ -376,20 +373,20 @@ export default function Hero({
             transition={{ duration: 0.55, delay: 0.34 }}
             className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center"
           >
-            <a
-              href="#products"
+            <Link
+              to="/products"
               className="group inline-flex min-h-[50px] items-center justify-center gap-2 rounded-xl bg-[#FFC400] px-6 text-sm font-bold text-[#102F68] shadow-[0_14px_30px_-10px_rgba(255,196,0,0.6)] transition hover:-translate-y-0.5 hover:bg-[#FFD02C] sm:text-base"
             >
               <span>{t.hero.exploreBtn}</span>
               <ArrowRight className="h-4.5 w-4.5 transition-transform group-hover:translate-x-1" />
-            </a>
+            </Link>
 
-            <a
-              href="#bulk"
+            <Link
+              to="/contact#bulk"
               className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/[0.08] px-6 text-sm font-semibold text-white backdrop-blur-sm transition hover:border-[#FFC400]/60 hover:bg-white/[0.15] sm:text-base"
             >
               <span>{t.hero.bulkBtn}</span>
-            </a>
+            </Link>
           </motion.div>
 
           {/* Location + Department Strip */}

@@ -1,8 +1,10 @@
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion'
 import { Check, ClipboardPlus, Heart, MessageCircle, Scale } from 'lucide-react'
 import { memo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { isIllustrativeKey, resolveImageSrc } from '../data/media'
 import { buildWhatsAppLink, formatProductPrice, normalizeAvailability } from '../lib/api'
+import { getProductUrl } from '../lib/slugs'
 import IllustrativeVisual from './IllustrativeVisual'
 
 function ProductCard({
@@ -34,6 +36,7 @@ function ProductCard({
 
   const rawImgSrc = resolveImageSrc(product)
   const imgSrc = rawImgSrc && rawImgSrc !== failedSrc ? rawImgSrc : null
+  const productUrl = getProductUrl(product)
   const isSample =
     product.isIllustrative || isIllustrativeKey(product.imageKey, product.imageUrl)
 
@@ -75,34 +78,30 @@ function ProductCard({
       }}
       className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#DCE4F0] bg-white shadow-[0_10px_28px_-16px_rgba(16,47,104,0.2)] transition-all duration-300 hover:border-[#FFC400]/80 hover:shadow-[0_24px_46px_-18px_rgba(16,47,104,0.34)]"
     >
-      {/* Large Editorial Product Visual */}
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={() => onOpenDetail?.(product)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault()
-            onOpenDetail?.(product)
-          }
-        }}
-        className="relative aspect-[4/3] w-full cursor-pointer overflow-hidden bg-[#F4F6FA]"
-      >
-        {imgSrc ? (
-          <img
-            src={imgSrc}
-            alt={product.name}
-            loading="lazy"
-            decoding="async"
-            onError={() => setFailedSrc(imgSrc)}
-            className="h-full w-full object-cover object-center brightness-[1.03] contrast-[1.02] transition-transform duration-500 group-hover:scale-105"
-          />
-        ) : (
-          <IllustrativeVisual
-            imageKey={product.imageKey}
-            sampleLabel={t.catalogue.sampleVisual}
-          />
-        )}
+      {/* Large Editorial Product Visual linking to dedicated product page */}
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F4F6FA]">
+        <Link
+          to={productUrl}
+          onClick={() => onOpenDetail?.(product)}
+          aria-label={product.name}
+          className="block h-full w-full"
+        >
+          {imgSrc ? (
+            <img
+              src={imgSrc}
+              alt={product.name}
+              loading="lazy"
+              decoding="async"
+              onError={() => setFailedSrc(imgSrc)}
+              className="h-full w-full object-cover object-center brightness-[1.03] contrast-[1.02] transition-transform duration-500 group-hover:scale-105"
+            />
+          ) : (
+            <IllustrativeVisual
+              imageKey={product.imageKey}
+              sampleLabel={t.catalogue.sampleVisual}
+            />
+          )}
+        </Link>
 
         {/* Top Badges */}
         <div className="absolute left-2.5 right-2.5 top-2.5 flex items-start justify-between gap-2">
@@ -168,15 +167,15 @@ function ProductCard({
           {categoryName}
         </span>
 
-        <button
-          type="button"
+        <Link
+          to={productUrl}
           onClick={() => onOpenDetail?.(product)}
-          className="mt-1 text-left"
+          className="mt-1 block text-left"
         >
           <h3 className="font-display line-clamp-2 text-[15px] font-extrabold leading-snug text-[#102F68] transition-colors group-hover:text-[#1A428A]">
             {product.name}
           </h3>
-        </button>
+        </Link>
 
         {product.brand && (
           <p className="mt-1 text-xs font-semibold text-[#172033]/75">

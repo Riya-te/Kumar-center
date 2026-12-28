@@ -3,6 +3,7 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { ArrowRight, MessageCircle, Phone } from 'lucide-react'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { MEDIA_MAP } from '../data/media'
 import { buildWhatsAppLink } from '../lib/api'
 import IndustrialBackdrop from './IndustrialBackdrop'
@@ -386,20 +387,20 @@ export default function CinematicShowcase({ settings, lang }) {
                 {/* Stage 5 CTAs */}
                 {activeStage === 4 && (
                   <div className="mt-4 flex flex-wrap gap-2 sm:mt-6 sm:gap-2.5">
-                    <a
-                      href="#products"
+                    <Link
+                      to="/products"
                       className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#FFC400] px-4 text-xs font-extrabold text-[#102D59] shadow-lg transition hover:bg-[#FFD02C] sm:min-h-[44px] sm:gap-2 sm:px-5 sm:text-sm"
                     >
                       <span>{lang === 'hi' ? 'उत्पाद देखें' : 'Explore Products'}</span>
                       <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                    </a>
-                    <a
-                      href="#contact"
+                    </Link>
+                    <Link
+                      to="/contact"
                       className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3.5 text-xs font-bold text-white backdrop-blur-sm transition hover:border-[#FFC400] sm:min-h-[44px] sm:gap-2 sm:px-4 sm:text-sm"
                     >
                       <Phone className="h-3.5 w-3.5 text-[#FFC400] sm:h-4 sm:w-4" />
                       <span>{lang === 'hi' ? 'संपर्क करें' : 'Contact the Owner'}</span>
-                    </a>
+                    </Link>
                     <a
                       href={waUrl}
                       target="_blank"
