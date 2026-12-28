@@ -12,7 +12,7 @@
 require('dotenv').config()
 
 const readline = require('readline')
-const { initStore, getStore, saveStore, appendActivity } = require('../src/store/db')
+const { initStore, getStore, saveStore, appendActivity, closeStore } = require('../src/store/db')
 const { hashPassword, validateStrongPassword } = require('../src/middleware/security')
 
 function promptLine(question) {
@@ -76,7 +76,8 @@ function promptHidden(question) {
 
 async function run() {
   const allowReset = process.argv.includes('--reset')
-  await initStore()
+  // Strict mode guarantees provisioning NEVER silently writes to store.json when MONGODB_URI is set.
+  await initStore({ strict: true })
   const store = getStore()
 
   if (store.adminAuth?.passwordHash && !allowReset) {
@@ -134,10 +135,12 @@ async function run() {
   console.log(
     '[Provision] Admin account saved securely. Password hash stored; active sessions cleared.',
   )
+  await closeStore()
   process.exit(0)
 }
 
-run().catch((err) => {
+run().catch(async (err) => {
   console.error('[Provision] Failed:', err.message)
+  await closeStore()
   process.exit(1)
 })

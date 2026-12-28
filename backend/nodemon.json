@@ -1,0 +1,18 @@
+{
+  "watch": ["src"],
+  "ext": "js,cjs,mjs",
+  "ignore": [
+    "data/**",
+    "uploads/**",
+    "scripts/**",
+    "node_modules/**",
+    "dist/**",
+    "coverage/**",
+    ".env",
+    ".env.*",
+    "*.log",
+    "*.tmp",
+    "**/*.tmp"
+  ],
+  "delay": 500
+}

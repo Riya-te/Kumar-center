@@ -8,12 +8,18 @@ const cors = require('cors')
 const { z } = require('zod')
 
 const {
+  DatabaseUnavailableError,
   initStore,
   getStore,
   reloadAuthState,
   saveStore,
   getStorageMode,
+  isMongoConfigured,
+  isMongoReady,
+  getLastDbError,
+  assertDatabaseReady,
   appendActivity,
+  closeStore,
 } = require('./store/db')
 const { sendEnquiryNotification } = require('./services/mailer')
 const {
@@ -272,15 +278,22 @@ function normalizeAvailability(value) {
 
 // ───────────────────── Public Routes ─────────────────────
 app.get('/api/health', (_req, res) => {
-  res.json({
-    ok: true,
+  const configured = isMongoConfigured()
+  const connected = configured ? isMongoReady() : true
+  const healthy = !configured || connected
+  res.status(healthy ? 200 : 503).json({
+    ok: healthy,
     service: 'kumar-center-api',
     storage: getStorageMode(),
+    mongoConfigured: configured,
+    mongoConnected: connected,
+    ...(healthy ? {} : { error: 'MongoDB is currently unavailable.', lastError: getLastDbError() }),
     timestamp: new Date().toISOString(),
   })
 })
 
 app.get('/api/site-data', (_req, res) => {
+  assertDatabaseReady()
   const store = getStore()
   const categories = [...(store.categories || [])]
     .filter((c) => c.visible !== false)
@@ -326,6 +339,7 @@ app.post('/api/enquiries', enquiryLimiter, async (req, res) => {
   }
 
   const data = parsed.data
+  assertDatabaseReady()
   const store = getStore()
   const entry = {
     id: `enq-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
@@ -387,6 +401,10 @@ app.get('/api/auth/me', async (req, res) => {
 })
 
 app.post('/api/auth/login', loginLimiter, async (req, res) => {
+  // Fail fast with HTTP 503 when MongoDB is configured but unreachable —
+  // never fall back to local JSON or return a misleading Invalid Credentials error.
+  assertDatabaseReady()
+
   const parsed = loginSchema.safeParse(req.body)
   if (!parsed.success) {
     return res.status(400).json({ error: 'Invalid credentials.' })
@@ -460,10 +478,10 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
 async function refreshAuthMiddleware(_req, _res, next) {
   try {
     await reloadAuthState()
-  } catch {
-    // Proceed with cached session state on transient read issue
+    next()
+  } catch (err) {
+    next(err)
   }
-  next()
 }
 
 app.post('/api/auth/logout', refreshAuthMiddleware, requireAdmin, verifyCsrf, async (req, res) => {
@@ -923,21 +941,41 @@ app.post('/api/admin/upload', async (req, res) => {
 
 // ───────────────────── Error Handler ─────────────────────
 app.use((err, _req, res, _next) => {
+  if (err instanceof DatabaseUnavailableError || err?.code === 'DB_UNAVAILABLE') {
+    console.error('[DB Unavailable]', err.message)
+    return res.status(503).json({
+      error: err.message || 'Database is currently unavailable. Please try again shortly.',
+      code: 'DB_UNAVAILABLE',
+    })
+  }
   console.error('[API Error]', err.message)
   res.status(500).json({ error: 'Unexpected server error.' })
 })
 
 async function start() {
-  await initStore()
+  await initStore({ strict: IS_PROD })
   const store = getStore()
-  app.listen(PORT, () => {
+  const server = app.listen(PORT, () => {
     console.log(`[API] Kumar Center backend running on http://localhost:${PORT}`)
-    if (!resolveAdminAuth(store)) {
+    if (getStorageMode() === 'mongo_unavailable') {
+      console.log(
+        '[AUTH] Waiting for MongoDB connection before loading admin account. Retrying in background...',
+      )
+    } else if (!resolveAdminAuth(store)) {
       console.log(
         '[AUTH] No admin account provisioned yet. Run `npm run provision-admin` inside backend/ before logging in.',
       )
     }
   })
+
+  const shutdown = async () => {
+    server.close(async () => {
+      await closeStore()
+      process.exit(0)
+    })
+  }
+  process.once('SIGINT', shutdown)
+  process.once('SIGTERM', shutdown)
 }
 
 start().catch((err) => {
