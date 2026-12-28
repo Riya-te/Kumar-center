@@ -62,6 +62,43 @@ if (!fs.existsSync(UPLOADS_DIR)) {
   fs.mkdirSync(UPLOADS_DIR, { recursive: true })
 }
 
+function isValidIpv4Octets(parts) {
+  return parts.length === 4 && parts.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)
+}
+
+/**
+ * In development ONLY, allow Vite dev/preview origins from the same private
+ * Wi-Fi LAN (e.g. http://192.168.31.230:5173) so mobile testing works through
+ * the Vite proxy while production remains locked to exact HTTPS CLIENT_ORIGIN.
+ */
+function isAllowedDevLanOrigin(origin) {
+  if (IS_PROD || !origin) return false
+  try {
+    const parsed = new URL(origin)
+    if (parsed.protocol !== 'http:') return false
+    const allowedPorts = new Set(['5173', '4173'])
+    if (!allowedPorts.has(parsed.port)) return false
+    const host = parsed.hostname
+    if (host === 'localhost' || host === '127.0.0.1') return true
+    const parts = host.split('.').map(Number)
+    if (!isValidIpv4Octets(parts)) return false
+    const [a, b] = parts
+    return (
+      a === 10 ||
+      (a === 192 && b === 168) ||
+      (a === 172 && b >= 16 && b <= 31)
+    )
+  } catch {
+    return false
+  }
+}
+
+function isOriginAllowed(origin) {
+  if (!origin) return true
+  if (ALLOWED_ORIGINS.includes(origin)) return true
+  return isAllowedDevLanOrigin(origin)
+}
+
 const app = express()
 app.disable('x-powered-by')
 if (IS_PROD) app.set('trust proxy', 1)
@@ -69,7 +106,7 @@ app.use(securityHeaders)
 app.use(
   cors({
     origin(origin, callback) {
-      if (!origin || ALLOWED_ORIGINS.includes(origin)) {
+      if (isOriginAllowed(origin)) {
         return callback(null, true)
       }
       return callback(null, false)
@@ -82,7 +119,7 @@ app.use(
 app.use(express.json({ limit: '5mb' }))
 app.use('/uploads', express.static(UPLOADS_DIR))
 
-const { requireAdmin, verifyCsrf } = createAuthMiddleware(getStore, ALLOWED_ORIGINS)
+const { requireAdmin, verifyCsrf } = createAuthMiddleware(getStore, isOriginAllowed)
 
 const loginLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,

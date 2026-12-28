@@ -206,8 +206,16 @@ function createAuthMiddleware(getStore, allowedOrigins) {
       return next()
     }
     const origin = req.headers.origin
-    if (origin && Array.isArray(allowedOrigins) && !allowedOrigins.includes(origin)) {
-      return res.status(403).json({ error: 'Cross-origin request denied.' })
+    if (origin) {
+      const allowed =
+        typeof allowedOrigins === 'function'
+          ? allowedOrigins(origin)
+          : Array.isArray(allowedOrigins)
+            ? allowedOrigins.includes(origin)
+            : true
+      if (!allowed) {
+        return res.status(403).json({ error: 'Cross-origin request denied.' })
+      }
     }
     const provided = String(req.headers['x-csrf-token'] || '')
     const expected = req.session?.csrfToken || ''

@@ -17,6 +17,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { MEDIA_MAP } from '../data/media'
 import { buildWhatsAppLink } from '../lib/api'
+import { copyTextSafely } from '../lib/phone'
+import { resolvePublicSiteUrl } from '../lib/siteUrl'
 import IndustrialBackdrop from './IndustrialBackdrop'
 
 export default function Footer({ settings, categories, lang, t, onSelectCategory }) {
@@ -24,8 +26,7 @@ export default function Footer({ settings, categories, lang, t, onSelectCategory
   const [qrOpen, setQrOpen] = useState(false)
   const [qrError, setQrError] = useState(false)
 
-  const shareUrl =
-    typeof window !== 'undefined' ? window.location.origin : 'https://kumarcenter.in'
+  const shareUrl = resolvePublicSiteUrl()
   const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=10&color=102F68&bgcolor=FFFFFF&data=${encodeURIComponent(shareUrl)}`
 
   const waUrl = buildWhatsAppLink(
@@ -34,12 +35,10 @@ export default function Footer({ settings, categories, lang, t, onSelectCategory
   )
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(shareUrl)
+    const ok = await copyTextSafely(shareUrl)
+    if (ok) {
       setCopied(true)
       setTimeout(() => setCopied(false), 2200)
-    } catch {
-      // Ignore
     }
   }
 
