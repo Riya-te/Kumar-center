@@ -368,13 +368,13 @@ export default function ProductCatalogue({
                     : 'border-[#DCE4F0] bg-white text-[#172033] hover:-translate-y-1 hover:border-[#FFC400]/70 hover:shadow-lg'
                 }`}
               >
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F4F6FA]">
+                <div className="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden border-b border-[#EAE2D0]/60 bg-[#FAF8F2] p-2">
                   {src ? (
                     <img
                       src={src}
                       alt={localizedCatName(cat)}
                       loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      className="h-full w-full object-contain object-center transition-transform duration-500 group-hover:scale-[1.03]"
                     />
                   ) : (
                     <IllustrativeVisual
@@ -717,12 +717,12 @@ export default function ProductCatalogue({
                     onClick={() => onOpenDetail?.(item)}
                     className="flex w-52 shrink-0 items-center gap-3 rounded-xl border border-[#DCE4F0] bg-[#F4F6FA] p-2.5 text-left transition hover:border-[#102F68]/30 hover:bg-white"
                   >
-                    <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-[#102F68]/10">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#EAE2D0] bg-white p-1">
                       {src ? (
                         <img
                           src={src}
                           alt={item.name}
-                          className="h-full w-full object-cover"
+                          className="h-full w-full object-contain object-center"
                         />
                       ) : (
                         <IllustrativeVisual imageKey={item.imageKey} compact />

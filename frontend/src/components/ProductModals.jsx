@@ -79,14 +79,14 @@ export function ProductDetailModal({
               <X className="h-4.5 w-4.5" />
             </button>
 
-            <div className="relative aspect-[4/3] bg-[#F4F6FA] md:aspect-auto md:min-h-[340px]">
+            <div className="relative flex aspect-[4/3] items-center justify-center bg-white p-3 md:aspect-auto md:min-h-[340px]">
               {imgSrc ? (
                 <img
                   src={imgSrc}
                   alt={product.name}
                   decoding="async"
                   onError={() => setFailedSrc(imgSrc)}
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-contain object-center"
                 />
               ) : (
                 <IllustrativeVisual

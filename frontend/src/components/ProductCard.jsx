@@ -79,12 +79,12 @@ function ProductCard({
       className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#DCE4F0] bg-white shadow-[0_10px_28px_-16px_rgba(16,47,104,0.2)] transition-all duration-300 hover:border-[#FFC400]/80 hover:shadow-[0_24px_46px_-18px_rgba(16,47,104,0.34)]"
     >
       {/* Large Editorial Product Visual linking to dedicated product page */}
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F4F6FA]">
+      <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-[#EAE2D0]/70 bg-white">
         <Link
           to={productUrl}
           onClick={() => onOpenDetail?.(product)}
           aria-label={product.name}
-          className="block h-full w-full"
+          className="flex h-full w-full items-center justify-center p-2.5"
         >
           {imgSrc ? (
             <img
@@ -93,7 +93,7 @@ function ProductCard({
               loading="lazy"
               decoding="async"
               onError={() => setFailedSrc(imgSrc)}
-              className="h-full w-full object-cover object-center brightness-[1.03] contrast-[1.02] transition-transform duration-500 group-hover:scale-105"
+              className="h-full w-full object-contain object-center brightness-[1.02] contrast-[1.02] transition-transform duration-500 group-hover:scale-[1.03]"
             />
           ) : (
             <IllustrativeVisual

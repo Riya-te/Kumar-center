@@ -148,7 +148,7 @@ export default function ExploreSection({ lang, t, onSelectCategory }) {
                 />
 
                 <div
-                  className={`relative w-full overflow-hidden bg-[#102D59]/5 ${
+                  className={`relative flex w-full items-center justify-center overflow-hidden border-b border-[#EAE2D0]/60 bg-[#FAF8F2] p-2 ${
                     isWide ? 'aspect-[16/9] xl:aspect-[21/10]' : 'aspect-[4/3]'
                   }`}
                 >
@@ -156,11 +156,11 @@ export default function ExploreSection({ lang, t, onSelectCategory }) {
                     src={imgSrc}
                     alt={lang === 'hi' ? item.titleHi : item.titleEn}
                     loading="lazy"
-                    className="h-full w-full object-cover object-center brightness-[1.03] contrast-[1.02] transition-transform duration-500 group-hover:scale-105"
+                    className="h-full w-full object-contain object-center brightness-[1.02] contrast-[1.02] transition-transform duration-500 group-hover:scale-[1.03]"
                   />
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#102D59]/70 via-[#102D59]/10 to-transparent"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#102D59]/18 via-transparent to-transparent"
                   />
                   <span
                     className={`absolute bottom-2.5 left-2.5 rounded-md px-2 py-0.5 text-[10px] font-semibold backdrop-blur-sm ${

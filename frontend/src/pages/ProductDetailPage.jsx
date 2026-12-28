@@ -154,14 +154,14 @@ export default function ProductDetailPage() {
           <div className="grid grid-cols-1 gap-8 overflow-hidden rounded-3xl border border-[#E6DEC9] bg-white p-5 shadow-md sm:p-8 lg:grid-cols-12 lg:gap-10">
             {/* Large Product Image */}
             <div className="lg:col-span-6">
-              <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-[#EAE2D0] bg-[#FAF7F0]">
+              <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl border border-[#EAE2D0] bg-white p-3 sm:p-4">
                 {imgSrc ? (
                   <img
                     src={imgSrc}
                     alt={product.name}
                     decoding="async"
                     onError={() => setFailedSrc(imgSrc)}
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-contain object-center"
                   />
                 ) : (
                   <IllustrativeVisual

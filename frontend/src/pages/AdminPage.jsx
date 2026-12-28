@@ -59,6 +59,7 @@ function ImagePickerField({
   onToast,
   suggestedName = 'product',
   onImportErrorChange,
+  imageFit = 'contain',
 }) {
   const [uploading, setUploading] = useState(false)
   const [importing, setImporting] = useState(false)
@@ -218,7 +219,7 @@ function ImagePickerField({
       {/* Live preview before saving */}
       {effectivePreview && (
         <div className="flex items-center gap-3 rounded-xl border border-[#E6DEC9] bg-white p-2">
-          <div className="h-16 w-20 shrink-0 overflow-hidden rounded-lg bg-[#FAF7F0]">
+          <div className={`flex h-20 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#EAE2D0] ${imageFit === 'contain' ? 'bg-white p-1' : 'bg-[#FAF7F0]'}`}>
             {previewFailed ? (
               <div className="flex h-full w-full items-center justify-center px-1 text-center text-[10px] font-bold text-red-600">
                 Broken URL
@@ -232,7 +233,7 @@ function ImagePickerField({
                   updateUrlError('Image preview failed to load. Click "Verify & Import" or upload the image file instead.')
                 }}
                 onLoad={() => setPreviewFailed(false)}
-                className="h-full w-full object-cover"
+                className={`h-full w-full object-center ${imageFit === 'contain' ? 'object-contain' : 'object-cover'}`}
               />
             )}
           </div>
@@ -1289,9 +1290,9 @@ function ProductsTab({ data, onRefresh, onToast }) {
                     <tr key={p.id} className={p.active === false ? 'bg-slate-50/80 opacity-75' : 'bg-white'}>
                       <td className="px-3 py-2.5">
                         <div className="flex items-center gap-2.5">
-                          <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-[#FAF7F0]">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#EAE2D0] bg-white p-0.5">
                             {thumb && (
-                              <img src={thumb} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                              <img src={thumb} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain object-center" />
                             )}
                           </div>
                           <div className="min-w-0 max-w-[160px]">
@@ -1947,6 +1948,7 @@ function GalleryTab({ data, onRefresh, onToast }) {
           imageKey={form.imageKey}
           imageUrl={form.imageUrl}
           suggestedName={form.title || 'gallery'}
+          imageFit="cover"
           onChangeKey={(val) => setForm({ ...form, imageKey: val })}
           onChangeUrl={(val) => setForm({ ...form, imageUrl: val })}
           onToast={onToast}
