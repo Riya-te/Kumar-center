@@ -13,10 +13,8 @@ const {
   getStore,
   reloadAuthState,
   saveStore,
+  getDatabaseStatus,
   getStorageMode,
-  isMongoConfigured,
-  isMongoReady,
-  getLastDbError,
   assertDatabaseReady,
   appendActivity,
   closeStore,
@@ -278,16 +276,18 @@ function normalizeAvailability(value) {
 
 // ───────────────────── Public Routes ─────────────────────
 app.get('/api/health', (_req, res) => {
-  const configured = isMongoConfigured()
-  const connected = configured ? isMongoReady() : true
-  const healthy = !configured || connected
-  res.status(healthy ? 200 : 503).json({
-    ok: healthy,
+  const dbStatus = getDatabaseStatus()
+  res.status(dbStatus.ready ? 200 : 503).json({
+    ok: dbStatus.ready,
     service: 'kumar-center-api',
-    storage: getStorageMode(),
-    mongoConfigured: configured,
-    mongoConnected: connected,
-    ...(healthy ? {} : { error: 'MongoDB is currently unavailable.', lastError: getLastDbError() }),
+    storage: dbStatus.storage,
+    mongoConfigured: dbStatus.mongoConfigured,
+    mongoConnected: dbStatus.mongoConnected,
+    hydrated: dbStatus.hydrated,
+    readyState: dbStatus.readyState,
+    ...(dbStatus.ready
+      ? {}
+      : { error: 'MongoDB is currently unavailable.', lastError: dbStatus.lastError }),
     timestamp: new Date().toISOString(),
   })
 })
@@ -966,6 +966,18 @@ async function start() {
         '[AUTH] No admin account provisioned yet. Run `npm run provision-admin` inside backend/ before logging in.',
       )
     }
+  })
+
+  server.on('error', async (err) => {
+    if (err.code === 'EADDRINUSE') {
+      console.error(
+        `[Fatal] Port ${PORT} is already in use by another backend process. Stop the old node/nodemon process before starting a new one.`,
+      )
+    } else {
+      console.error('[Fatal] Server listen error:', err.message)
+    }
+    await closeStore()
+    process.exit(1)
   })
 
   const shutdown = async () => {

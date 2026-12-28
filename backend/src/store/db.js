@@ -22,7 +22,11 @@ const MONGO_CONNECT_OPTS = {
   retryReads: true,
   family: 4,
 }
-const RETRY_DELAY_MS = 15_000
+const RETRY_DELAY_MS = 10_000
+
+// Disable Mongoose query buffering globally so disconnected states fail fast
+// with an accurate DB_UNAVAILABLE error instead of hanging for 10s.
+mongoose.set('bufferCommands', false)
 
 class DatabaseUnavailableError extends Error {
   constructor(
@@ -57,17 +61,19 @@ const StateSchema = new mongoose.Schema(
     key: { type: String, unique: true, default: STATE_KEY },
     payload: { type: mongoose.Schema.Types.Mixed, required: true },
   },
-  { timestamps: true },
+  { timestamps: true, bufferCommands: false },
 )
 
 const StateModel =
   mongoose.models.AppState || mongoose.model('AppState', StateSchema)
 
-let mode = 'file' // 'mongo' | 'mongo_unavailable' | 'file'
+// Single source of truth for storage state
 let mongoConfigured = false
+let hydrated = false
 let lastDbError = null
 let cache = null
 let listenersRegistered = false
+let initialConnectInProgress = false
 let reconnectTimer = null
 let reconnectInFlight = false
 let configuredUri = ''
@@ -101,21 +107,57 @@ function getAtlasDiagnosticHint(err) {
   return ''
 }
 
+/**
+ * Single source of truth for database readiness across health checks,
+ * middleware, authentication, and store writes.
+ */
+function getDatabaseStatus() {
+  if (!mongoConfigured) {
+    return {
+      storage: 'file',
+      ready: true,
+      mongoConfigured: false,
+      mongoConnected: false,
+      hydrated,
+      readyState: 0,
+      lastError: null,
+    }
+  }
+
+  const readyState = mongoose.connection.readyState
+  const mongoConnected = readyState === 1
+  const ready = mongoConnected && hydrated
+
+  return {
+    storage: ready ? 'mongo' : 'mongo_unavailable',
+    ready,
+    mongoConfigured: true,
+    mongoConnected,
+    hydrated,
+    readyState,
+    lastError: ready ? null : lastDbError,
+  }
+}
+
 function isMongoReady() {
-  return mongoConfigured && mode === 'mongo' && mongoose.connection.readyState === 1
+  return getDatabaseStatus().ready
 }
 
 function isMongoConfigured() {
   return mongoConfigured
 }
 
+function getStorageMode() {
+  return getDatabaseStatus().storage
+}
+
 function getLastDbError() {
-  return lastDbError
+  return getDatabaseStatus().lastError
 }
 
 function assertDatabaseReady() {
-  if (!mongoConfigured) return
-  if (mongoose.connection.readyState !== 1 || mode !== 'mongo') {
+  const status = getDatabaseStatus()
+  if (status.mongoConfigured && !status.ready) {
     throw new DatabaseUnavailableError(
       'Database is currently unavailable. Please check the MongoDB Atlas connection and try again shortly.',
     )
@@ -132,7 +174,7 @@ function isConnectionError(err) {
     name === 'MongooseServerSelectionError' ||
     name === 'MongoNotConnectedError' ||
     name === 'MongoNetworkTimeoutError' ||
-    /not connected|buffering timed out|server selection|ECONNRESET|ECONNREFUSED|ETIMEDOUT|TLSV1_ALERT/i.test(
+    /not connected|buffering timed out|server selection|ECONNRESET|ECONNREFUSED|ETIMEDOUT|TLSV1_ALERT|Client must be connected/i.test(
       msg,
     )
   )
@@ -146,44 +188,8 @@ async function hydrateFromMongo() {
     cache = getDefaultStore()
     await StateModel.create({ key: STATE_KEY, payload: cache })
   }
-}
-
-function registerConnectionListeners() {
-  if (listenersRegistered) return
-  listenersRegistered = true
-
-  mongoose.connection.on('connected', () => {
-    mode = 'mongo'
-    lastDbError = null
-    console.log(
-      `[DB] MongoDB connected (database: ${mongoose.connection.name}, collection: ${StateModel.collection.name}).`,
-    )
-  })
-
-  mongoose.connection.on('reconnected', async () => {
-    mode = 'mongo'
-    lastDbError = null
-    console.log('[DB] MongoDB reconnected. Refreshing state cache from database...')
-    try {
-      await hydrateFromMongo()
-    } catch (err) {
-      lastDbError = sanitizeErrorMessage(err)
-      console.error('[DB] Failed to refresh state after reconnect:', lastDbError)
-    }
-  })
-
-  mongoose.connection.on('disconnected', () => {
-    if (mongoConfigured) {
-      mode = 'mongo_unavailable'
-      console.warn('[DB] MongoDB disconnected. Local JSON fallback is disabled.')
-      scheduleReconnect()
-    }
-  })
-
-  mongoose.connection.on('error', (err) => {
-    lastDbError = sanitizeErrorMessage(err)
-    console.error('[DB] MongoDB error:', lastDbError)
-  })
+  hydrated = true
+  lastDbError = null
 }
 
 function clearReconnectTimer() {
@@ -193,27 +199,37 @@ function clearReconnectTimer() {
   }
 }
 
+/**
+ * Schedules a reconnect OR hydration retry whenever MongoDB is configured and
+ * not yet fully ready (`readyState !== 1 || !hydrated`).
+ *
+ * Unlike the old implementation, this NEVER deadlocks when `readyState === 1`
+ * but `hydrated === false`.
+ */
 function scheduleReconnect() {
-  if (!mongoConfigured || !configuredUri || reconnectTimer || reconnectInFlight) return
-  if (mongoose.connection.readyState === 1 || mongoose.connection.readyState === 2) return
+  if (!mongoConfigured || !configuredUri || initialConnectInProgress) return
+  if (reconnectTimer || reconnectInFlight) return
+  if (mongoose.connection.readyState === 1 && hydrated) return
 
   reconnectTimer = setTimeout(async () => {
     reconnectTimer = null
-    if (!mongoConfigured || mongoose.connection.readyState === 1 || reconnectInFlight) return
+    if (!mongoConfigured || reconnectInFlight || initialConnectInProgress) return
+    if (mongoose.connection.readyState === 1 && hydrated) return
+
     reconnectInFlight = true
     try {
-      await mongoose.connect(configuredUri, MONGO_CONNECT_OPTS)
+      if (mongoose.connection.readyState !== 1) {
+        await mongoose.connect(configuredUri, MONGO_CONNECT_OPTS)
+      }
       await hydrateFromMongo()
-      mode = 'mongo'
-      lastDbError = null
       console.log(
-        `[DB] Background reconnect succeeded (database: ${mongoose.connection.name}, collection: ${StateModel.collection.name}).`,
+        `[DB] MongoDB ready after recovery (database: ${mongoose.connection.name}, collection: ${StateModel.collection.name}).`,
       )
     } catch (err) {
       lastDbError = sanitizeErrorMessage(err)
       const hint = getAtlasDiagnosticHint(err)
       console.warn(
-        `[DB] Background MongoDB reconnect failed: ${lastDbError}${hint ? ` | ${hint}` : ''} Retrying in ${RETRY_DELAY_MS / 1000}s.`,
+        `[DB] Background MongoDB recovery failed: ${lastDbError}${hint ? ` | ${hint}` : ''} Retrying in ${RETRY_DELAY_MS / 1000}s.`,
       )
       scheduleReconnect()
     } finally {
@@ -221,6 +237,65 @@ function scheduleReconnect() {
     }
   }, RETRY_DELAY_MS)
   reconnectTimer.unref?.()
+}
+
+function registerConnectionListeners() {
+  if (listenersRegistered) return
+  listenersRegistered = true
+
+  mongoose.connection.on('connected', () => {
+    lastDbError = null
+    console.log(
+      `[DB] MongoDB connected (database: ${mongoose.connection.name}, collection: ${StateModel.collection.name}).`,
+    )
+    // If connected externally / recovered while cache wasn't hydrated yet, hydrate now.
+    if (mongoConfigured && !initialConnectInProgress && !hydrated && !reconnectInFlight) {
+      reconnectInFlight = true
+      hydrateFromMongo()
+        .then(() => {
+          clearReconnectTimer()
+          console.log('[DB] State cache hydrated from MongoDB.')
+        })
+        .catch((err) => {
+          lastDbError = sanitizeErrorMessage(err)
+          console.error('[DB] Failed to hydrate state after connect:', lastDbError)
+          scheduleReconnect()
+        })
+        .finally(() => {
+          reconnectInFlight = false
+        })
+    }
+  })
+
+  mongoose.connection.on('reconnected', () => {
+    lastDbError = null
+    console.log('[DB] MongoDB reconnected. Refreshing state cache from database...')
+    hydrateFromMongo()
+      .then(() => {
+        clearReconnectTimer()
+        console.log('[DB] State cache refreshed after reconnect.')
+      })
+      .catch((err) => {
+        hydrated = false
+        lastDbError = sanitizeErrorMessage(err)
+        console.error('[DB] Failed to refresh state after reconnect:', lastDbError)
+        scheduleReconnect()
+      })
+  })
+
+  mongoose.connection.on('disconnected', () => {
+    if (!mongoConfigured) return
+    hydrated = false
+    if (!initialConnectInProgress) {
+      console.warn('[DB] MongoDB disconnected. Local JSON fallback is disabled.')
+      scheduleReconnect()
+    }
+  })
+
+  mongoose.connection.on('error', (err) => {
+    lastDbError = sanitizeErrorMessage(err)
+    console.error('[DB] MongoDB error:', lastDbError)
+  })
 }
 
 async function connectMongoWithRetry(mongoUri, attempts = 2) {
@@ -248,19 +323,20 @@ async function initStore({ strict = false } = {}) {
   if (mongoUri) {
     mongoConfigured = true
     configuredUri = mongoUri
+    hydrated = false
+    initialConnectInProgress = true
     registerConnectionListeners()
 
     try {
-      await connectMongoWithRetry(mongoUri, strict ? 2 : 2)
+      await connectMongoWithRetry(mongoUri, 2)
       await hydrateFromMongo()
-      mode = 'mongo'
-      lastDbError = null
+      clearReconnectTimer()
       console.log(
         `[DB] Connected to MongoDB successfully (database: ${mongoose.connection.name}, collection: ${StateModel.collection.name}).`,
       )
-      return { mode }
+      return { mode: getStorageMode() }
     } catch (err) {
-      mode = 'mongo_unavailable'
+      hydrated = false
       lastDbError = sanitizeErrorMessage(err)
       const hint = getAtlasDiagnosticHint(err)
       console.error(`[DB] MongoDB connection failed: ${lastDbError}`)
@@ -276,9 +352,12 @@ async function initStore({ strict = false } = {}) {
         )
       }
 
-      // Keep running in development with explicit unavailable state and retry in background
-      scheduleReconnect()
-      return { mode, error: lastDbError }
+      return { mode: getStorageMode(), error: lastDbError }
+    } finally {
+      initialConnectInProgress = false
+      if (mongoConfigured && !getDatabaseStatus().ready) {
+        scheduleReconnect()
+      }
     }
   }
 
@@ -290,7 +369,6 @@ async function initStore({ strict = false } = {}) {
   }
 
   mongoConfigured = false
-  mode = 'file'
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true })
   }
@@ -307,9 +385,10 @@ async function initStore({ strict = false } = {}) {
     cache = getDefaultStore()
     fs.writeFileSync(STORE_FILE, JSON.stringify(cache, null, 2), 'utf8')
   }
+  hydrated = true
 
   console.log(`[DB] MONGODB_URI not set; using local persistent JSON store at ${STORE_FILE}`)
-  return { mode }
+  return { mode: getStorageMode() }
 }
 
 function getStore() {
@@ -324,9 +403,6 @@ function getStore() {
  * MongoDB or the local JSON file (only when MONGODB_URI is unset) so CLI
  * provisioning, credential rotation, and session revocation take effect
  * immediately without overwriting catalog or enquiry data.
- *
- * Throws DatabaseUnavailableError (HTTP 503) if MongoDB is configured and
- * unreachable so authentication NEVER silently uses stale or local JSON data.
  */
 async function reloadAuthState() {
   if (mongoConfigured) {
@@ -347,13 +423,16 @@ async function reloadAuthState() {
       return current
     } catch (err) {
       if (err instanceof DatabaseUnavailableError) throw err
-      lastDbError = sanitizeErrorMessage(err)
-      mode = 'mongo_unavailable'
-      scheduleReconnect()
-      throw new DatabaseUnavailableError(
-        'Database is currently unavailable. Cannot verify admin authentication right now.',
-        err,
-      )
+      if (isConnectionError(err) || mongoose.connection.readyState !== 1) {
+        lastDbError = sanitizeErrorMessage(err)
+        if (mongoose.connection.readyState !== 1) hydrated = false
+        scheduleReconnect()
+        throw new DatabaseUnavailableError(
+          'Database is currently unavailable. Cannot verify admin authentication right now.',
+          err,
+        )
+      }
+      throw err
     }
   }
 
@@ -383,9 +462,9 @@ async function saveStore(nextStore) {
       return
     } catch (err) {
       if (err instanceof DatabaseUnavailableError) throw err
-      if (isConnectionError(err)) {
+      if (isConnectionError(err) || mongoose.connection.readyState !== 1) {
         lastDbError = sanitizeErrorMessage(err)
-        mode = 'mongo_unavailable'
+        if (mongoose.connection.readyState !== 1) hydrated = false
         scheduleReconnect()
         throw new DatabaseUnavailableError(
           'Database connection lost while saving changes. Please retry shortly.',
@@ -402,10 +481,6 @@ async function saveStore(nextStore) {
   fs.renameSync(tmpFile, STORE_FILE)
 }
 
-function getStorageMode() {
-  return mode
-}
-
 function appendActivity(action, detail) {
   const store = getStore()
   const entry = {
@@ -419,6 +494,7 @@ function appendActivity(action, detail) {
 
 async function closeStore() {
   clearReconnectTimer()
+  hydrated = false
   if (mongoose.connection.readyState !== 0) {
     await mongoose.disconnect().catch(() => {})
   }
@@ -430,6 +506,7 @@ module.exports = {
   getStore,
   reloadAuthState,
   saveStore,
+  getDatabaseStatus,
   getStorageMode,
   isMongoConfigured,
   isMongoReady,
